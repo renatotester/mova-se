@@ -8,6 +8,87 @@ const JANELA_S = 2 * 3600;       // mostra as passagens das próximas 2 horas
 const $ = (s) => document.querySelector(s);
 const fmt = new Intl.NumberFormat('pt-PT');
 
+// ---------- idioma (português / inglês) ----------
+// Sem escolha guardada: português se o telemóvel estiver em português, senão inglês.
+const LINGUA = (() => { const g = localStorage.getItem('movase-lingua'); if (g === 'pt' || g === 'en') return g; return /^pt/i.test(navigator.language || '') ? 'pt' : 'en'; })();
+const EN = {
+  'há {n} s': '{n} s ago', 'há {n} min': '{n} min ago', 'a chegar': 'arriving', 'a sair': 'departing',
+  'Autocarros': 'Buses', 'Sem ligação aos dados da Carris Metropolitana. A tentar de novo…': 'No connection to Carris Metropolitana data. Trying again…',
+  '{n} autocarro ao vivo': '{n} live bus', '{n} autocarros ao vivo': '{n} live buses',
+  'Linha {l}: {k} autocarro agora': 'Route {l}: {k} bus now', 'Linha {l}: {k} autocarros agora': 'Route {l}: {k} buses now',
+  '{n} barco': '{n} ferry', '{n} barcos': '{n} ferries',
+  'Os dados não chegam há mais de 1 minuto. A tentar de novo…': 'No data for more than 1 minute. Trying again…',
+  'Autocarro · Carris Metropolitana': 'Bus · Carris Metropolitana', 'velocidade': 'speed', 'último sinal do GPS': 'last GPS signal',
+  'Seguir no mapa': 'Follow on map', 'Deixar de seguir': 'Stop following', 'Ver a linha toda': 'See the whole route',
+  'Veículo {v}. A posição é a última enviada pelo GPS e é atualizada a cada ~20 segundos.': 'Vehicle {v}. The position is the last one sent by the GPS and is updated about every 20 seconds.',
+  'Destino: ': 'Destination: ', 'sem sinal': 'no signal', 'parado': 'stopped', 'Parado em': 'Stopped at', 'Próxima paragem:': 'Next stop:',
+  'Estação de metro': 'Metro station', 'Paragem do Metro Sul do Tejo': 'Metro Sul do Tejo stop', 'Estação de comboio': 'Train station', 'Terminal fluvial': 'Ferry terminal', 'Paragem de elétrico': 'Tram stop', 'Estação': 'Station',
+  'Os operadores de metro, comboio, barco e elétrico ainda não publicam a posição dos veículos em dados abertos. Por isso o mapa mostra as linhas e as estações, mas não os veículos ao vivo.': 'Metro, train and tram operators do not publish vehicle positions as open data yet. That is why the map shows the lines and stations, but not live vehicles.',
+  'Paragem {s}': 'Stop {s}', '{n} linha passa aqui': '{n} route stops here', '{n} linhas passam aqui': '{n} routes stop here',
+  'A procurar as próximas passagens…': 'Looking for the next buses…',
+  'previsão ao vivo, pelo GPS do autocarro. Sem o ponto verde: hora prevista no horário.': 'live prediction from the bus GPS. Without the green dot: timetable time.',
+  'Não foi possível obter as previsões agora. A tentar de novo…': 'Could not get predictions right now. Trying again…',
+  'depois {t}': 'then {t}', 'Sem passagens nas próximas 2 h:': 'No buses in the next 2 h:',
+  'Nenhuma passagem nas próximas 2 horas. Linhas desta paragem:': 'No buses in the next 2 hours. Routes at this stop:',
+  'Nenhuma linha registada nesta paragem.': 'No routes registered at this stop.',
+  'Linha da Carris Metropolitana': 'Carris Metropolitana route', 'autocarro no mapa agora': 'bus on the map now', 'autocarros no mapa agora': 'buses on the map now',
+  'paragens no percurso': 'stops on the route', 'Destinos: ': 'Destinations: ',
+  'Nenhum autocarro desta linha está a enviar sinal agora. Pode ser fora do horário de serviço.': 'No bus on this route is sending a signal right now. It may be outside service hours.',
+  'Ver todas as linhas': 'See all routes', '{n} autocarro no mapa agora': '{n} bus on the map now', '{n} autocarros no mapa agora': '{n} buses on the map now',
+  'nenhum no mapa agora': 'none on the map now', 'Nenhuma linha encontrada.': 'No route found.',
+  'Este navegador não indica a sua localização.': 'This browser does not share your location.', 'Perto de si': 'Near you',
+  'Paragens a menos de 500 m': 'Stops within 500 m', 'Nenhuma paragem a menos de 500 m': 'No stops within 500 m',
+  '{n} linha': '{n} route', '{n} linhas': '{n} routes',
+  'O mapa cobre as linhas da Carris Metropolitana nos 18 concelhos da Área Metropolitana de Lisboa.': 'The map covers Carris Metropolitana routes in the 18 municipalities of the Lisbon Metropolitan Area.',
+  'Não foi possível obter a sua localização. Verifique a permissão do navegador.': 'Could not get your location. Check the browser permission.',
+  ' · próximo: ': ' · next: ', 'às ': 'at ', 'em ': 'in ',
+  'Mova-se instalado! Procure o ícone no ecrã principal.': 'Mova-se installed! Look for the icon on your home screen.',
+  'Dica: toque em Partilhar → "Adicionar ao ecrã principal" para usar o Mova-se como app.': 'Tip: tap Share → "Add to Home Screen" to use Mova-se as an app.',
+  'válido de {a} a {b}': 'valid from {a} to {b}',
+  'Sem partidas nas próximas 24 horas.': 'No departures in the next 24 hours.', '{n} min de viagem': '{n} min trip',
+  'Horário oficial da Transtejo Soflusa. A Transtejo ainda não publica a posição dos barcos em tempo real: no mapa, o barco aparece onde deveria estar segundo o horário.': 'Official Transtejo Soflusa timetable. Transtejo does not publish ferry positions in real time yet: on the map, each ferry is shown where it should be according to the timetable.',
+  'Ligação Setúbal – Tróia': 'Setúbal – Tróia route',
+  'Esta ligação é feita pela Atlantic Ferries, que ainda não publica horários em dados abertos. Consulte os horários junto do operador.': 'This route is run by Atlantic Ferries, which does not publish timetables as open data yet. Check the timetable with the operator.',
+  'Terminal fluvial · Transtejo Soflusa': 'Ferry terminal · Transtejo Soflusa', 'Próximas partidas': 'Next departures', 'Barco · Transtejo Soflusa': 'Ferry · Transtejo Soflusa',
+  'saída de {t}': 'departs {t}', 'chegada a {t}': 'arrives {t}', 'Escalas: ': 'Stops: ', 'Próximo terminal:': 'Next terminal:', 'Partidas de {t}': 'Departures from {t}',
+  '<b>Posição estimada pelo horário</b>, não pelo GPS. A Transtejo ainda não publica a posição dos barcos em tempo real.': '<b>Position estimated from the timetable</b>, not GPS. Transtejo does not publish ferry positions in real time yet.',
+  'Ligação fluvial · Transtejo Soflusa': 'Ferry route · Transtejo Soflusa', 'barco a navegar agora': 'ferry sailing now', 'barcos a navegar agora': 'ferries sailing now',
+  'bilhete simples': 'single ticket', 'Partidas de': 'Departures from', 'Barco': 'Ferry', '{n} a navegar agora': '{n} sailing now', 'nenhum a navegar agora': 'none sailing now',
+  'Satélite': 'Satellite', 'Mapa': 'Map', 'Ver o local no Street View': 'See the place on Street View',
+};
+function tr(pt, v) {
+  let s = LINGUA === 'en' && EN[pt] != null ? EN[pt] : pt;
+  if (v) s = s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+  return s;
+}
+const streetView = (lon, lat) => `<a class="botao sec link-sv" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}" target="_blank" rel="noopener">${tr('Ver o local no Street View')}</a>`;
+const plural = (n, um, varios, v) => tr(n === 1 ? um : varios, { n, ...v });
+// Textos fixos da página (o HTML vem em português).
+function aplicarLingua() {
+  document.documentElement.lang = LINGUA === 'en' ? 'en' : 'pt-PT';
+  const b = $('#lingua'); b.textContent = LINGUA === 'en' ? 'PT' : 'EN'; b.lang = LINGUA === 'en' ? 'pt-PT' : 'en';
+  b.setAttribute('aria-label', LINGUA === 'en' ? 'Mudar para português' : 'Switch to English');
+  b.addEventListener('click', () => { localStorage.setItem('movase-lingua', LINGUA === 'en' ? 'pt' : 'en'); location.reload(); });
+  document.querySelectorAll('.txt-pt').forEach((x) => (x.hidden = LINGUA === 'en'));
+  document.querySelectorAll('.txt-en').forEach((x) => (x.hidden = LINGUA !== 'en'));
+  if (LINGUA !== 'en') return;
+  document.title = 'Mova-se · Lisbon Metropolitan Area buses in real time';
+  const textos = [
+    ['#contagem', 'Loading…'], ['[data-modo="autocarro"]', '<i class="bola autocarro"></i>Buses', 1], ['[data-modo="barcos"]', '<i class="bola barcos"></i>Ferries', 1],
+    ['[data-modo="trilhos"]', '<i class="bola trilhos"></i>Metro · Train · Tram', 1], ['#fecharSobre', 'Close'],
+    ['.rodape', 'Developed by <a href="https://github.com/renatotester" target="_blank" rel="noopener">Renato Bernardo</a>', 1],
+  ];
+  for (const [sel, txt, html] of textos) { const el = $(sel); if (el) el[html ? 'innerHTML' : 'textContent'] = txt; }
+  const atrib = [
+    ['#busca', 'placeholder', 'Search route: 1740, Almada, Sintra…'], ['#busca', 'aria-label', 'Search route'], ['#limparBusca', 'aria-label', 'Clear search'],
+    ['#abrirSobre', 'aria-label', 'Legend and information'], ['.filtros', 'aria-label', 'What to show on the map'], ['#instalar', 'aria-label', 'Install Mova-se on your phone'],
+    ['#instalar', 'title', 'Install app'], ['#pertoDeMim', 'aria-label', 'Near me'], ['#pertoDeMim', 'title', 'Near me'], ['#modo3d', 'aria-label', 'Toggle 3D view'],
+    ['#modo3d', 'title', '3D view'], ['#fecharPainel', 'aria-label', 'Close'], ['#mapa', 'aria-label', 'Lisbon Metropolitan Area transport map'],
+  ];
+  for (const [sel, at, txt] of atrib) $(sel)?.setAttribute(at, txt);
+}
+aplicarLingua();
+
 const E = {
   linhas: {},                    // "1740" -> [numero, nome, cor, corTexto, tipo]
   veiculos: new Map(),           // id -> {...}
@@ -35,12 +116,12 @@ function infoLinha(lid) {
   return { num: lid || '?', nome: 'Carris Metropolitana', cor: '#FFDD00', txt: '#000000', tipo: 'autocarro' };
 }
 function haQuanto(s) {
-  if (s < 60) return `há ${Math.max(0, Math.round(s))} s`;
-  return `há ${Math.round(s / 60)} min`;
+  if (s < 60) return tr('há {n} s', { n: Math.max(0, Math.round(s)) });
+  return tr('há {n} min', { n: Math.round(s / 60) });
 }
 function textoMin(seg) {
   const m = Math.round(seg / 60);
-  if (m < 1) return 'a chegar';
+  if (m < 1) return tr('a chegar');
   if (m <= 59) return `${m} min`;
   return new Date(Date.now() + seg * 1000).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' });
 }
@@ -54,7 +135,7 @@ const map = new maplibregl.Map({
   style: 'https://tiles.openfreemap.org/styles/dark',
   center: [-9.12, 38.70], zoom: 10, minZoom: 8, maxZoom: 18,
   maxBounds: [[-9.9, 38.15], [-8.2, 39.3]],
-  attributionControl: { compact: true, customAttribution: 'Autocarros: <a href="https://carrismetropolitana.pt" target="_blank">Carris Metropolitana</a> (CC BY 4.0)' },
+  attributionControl: { compact: true, customAttribution: tr('Autocarros') + ': <a href="https://carrismetropolitana.pt" target="_blank">Carris Metropolitana</a> (CC BY 4.0)' },
   hash: 'c',
 });
 map.touchZoomRotate.disableRotation();
@@ -72,6 +153,7 @@ const CAMADAS_BARCOS = ['barcos-rotas-fundo', 'barcos-rotas', 'barcos-terminais'
 
 map.on('load', async () => {
   map.addImage('seta', imagemSeta(), { sdf: true, pixelRatio: 2 });
+  prepararSatelite();
 
   // Metro, comboio, Metro Sul do Tejo, barco e elétrico (OpenStreetMap)
   const ehLinha = ['all', ['!=', ['get', 'tipo'], 'estacao'], ['!=', ['get', 'modo'], 'barco']];
@@ -160,7 +242,8 @@ map.on('load', async () => {
   try {
     const [linhas, fonte] = await Promise.all([fetch('data/linhas.json').then((r) => r.json()), fetch('data/fonte.json').then((r) => r.json()).catch(() => ({}))]);
     E.linhas = linhas;
-    if (fonte.inicio) $('#versaoGtfs').textContent = `válido de ${fonte.inicio.slice(6)}/${fonte.inicio.slice(4, 6)}/${fonte.inicio.slice(0, 4)} a ${fonte.fim.slice(6)}/${fonte.fim.slice(4, 6)}/${fonte.fim.slice(0, 4)}`;
+    const dt = (x) => `${x.slice(6)}/${x.slice(4, 6)}/${x.slice(0, 4)}`;
+    if (fonte.inicio) document.querySelectorAll('.versaoGtfs').forEach((x) => (x.textContent = tr('válido de {a} a {b}', { a: dt(fonte.inicio), b: dt(fonte.fim) })));
   } catch { /* segue sem os nomes das linhas */ }
   if (map.getZoom() >= 14.5) carregarParadas();
   carregarBarcos();
@@ -184,7 +267,7 @@ async function atualizar() {
     if (!r.ok) throw new Error(r.status);
     lista = await r.json();
   } catch {
-    mostrarAviso('Sem ligação aos dados da Carris Metropolitana. A tentar de novo…'); $('.pulso').classList.add('parado'); return;
+    mostrarAviso(tr('Sem ligação aos dados da Carris Metropolitana. A tentar de novo…')); $('.pulso').classList.add('parado'); return;
   }
   const agora = Date.now() / 1000;
   const vistos = new Set();
@@ -244,18 +327,18 @@ function desenhar() {
 
 function atualizarContagem() {
   const n = E.veiculos.size;
-  let txt = `${fmt.format(n)} ${n === 1 ? 'autocarro' : 'autocarros'} ao vivo`;
+  let txt = tr(n === 1 ? '{n} autocarro ao vivo' : '{n} autocarros ao vivo', { n: fmt.format(n) });
   if (E.linhaSel) {
     const k = [...E.veiculos.values()].filter((v) => v.linha === E.linhaSel).length;
-    txt = `Linha ${infoLinha(E.linhaSel).num}: ${k} ${k === 1 ? 'autocarro' : 'autocarros'} agora`;
+    txt = tr(k === 1 ? 'Linha {l}: {k} autocarro agora' : 'Linha {l}: {k} autocarros agora', { l: infoLinha(E.linhaSel).num, k });
   }
-  if (!E.linhaSel && E.modos.barcos && B.ativos) txt += ` · ${B.ativos} ${B.ativos === 1 ? 'barco' : 'barcos'}`;
+  if (!E.linhaSel && E.modos.barcos && B.ativos) txt += ' · ' + plural(B.ativos, '{n} barco', '{n} barcos');
   $('#contagem').textContent = txt;
 }
 
 function tique() {
   if (E.selecionado) atualizarIdade();
-  if (E.ultimaOk && Date.now() - E.ultimaOk > ATUALIZAR_MS * 3) { mostrarAviso('Os dados não chegam há mais de 1 minuto. A tentar de novo…'); $('.pulso').classList.add('parado'); }
+  if (E.ultimaOk && Date.now() - E.ultimaOk > ATUALIZAR_MS * 3) { mostrarAviso(tr('Os dados não chegam há mais de 1 minuto. A tentar de novo…')); $('.pulso').classList.add('parado'); }
 }
 
 // ---------- cliques ----------
@@ -291,37 +374,37 @@ async function abrirVeiculo(id) {
   E.selecionado = id; marcarSelecionado(id);
   const i = v.info;
   abrirPainel(`
-    <div class="etiqueta">Autocarro · Carris Metropolitana</div>
+    <div class="etiqueta">${tr('Autocarro · Carris Metropolitana')}</div>
     <div class="cabeca">${chip(i)}<h2 id="pDestino">${esc(i.nome)}</h2></div>
     <p class="sub" id="pSentido"></p>
     <div class="dados">
-      <div class="dado"><b id="pVel">–</b><span>velocidade</span></div>
-      <div class="dado"><b id="pIdade">–</b><span>último sinal do GPS</span></div>
+      <div class="dado"><b id="pVel">–</b><span>${tr('velocidade')}</span></div>
+      <div class="dado"><b id="pIdade">–</b><span>${tr('último sinal do GPS')}</span></div>
     </div>
     <p class="sub" id="pProxima"></p>
     <div id="lojaDestino"></div>
     <div class="acoes" style="margin-top:12px">
-      <button class="botao" id="bSeguir">Seguir no mapa</button>
-      ${E.linhaSel === v.linha ? '' : '<button class="botao sec" id="bLinha">Ver a linha toda</button>'}
+      <button class="botao" id="bSeguir">${tr('Seguir no mapa')}</button>
+      ${E.linhaSel === v.linha ? '' : `<button class="botao sec" id="bLinha">${tr('Ver a linha toda')}</button>`}
     </div>
-    <p class="nota">Veículo ${esc(limpo(id))}. A posição é a última enviada pelo GPS e é atualizada a cada ~20 segundos.</p>`);
+    <p class="nota">${tr('Veículo {v}. A posição é a última enviada pelo GPS e é atualizada a cada ~20 segundos.', { v: esc(limpo(id)) })}</p>`);
   $('#bSeguir').addEventListener('click', () => (E.seguindo === id ? pararDeSeguir() : seguir(id)));
   $('#bLinha')?.addEventListener('click', () => selecionarLinha(v.linha, { manterVeiculo: id }));
   atualizarPainelVeiculo();
   if (E.seguindo && E.seguindo !== id) pararDeSeguir();
   const d = await detalhesLinha(v.linha);
   const padrao = d?.padroes?.[v.padrao];
-  if (padrao?.[0] && E.selecionado === id) $('#pSentido').textContent = 'Destino: ' + padrao[0];
+  if (padrao?.[0] && E.selecionado === id) $('#pSentido').textContent = tr('Destino: ') + padrao[0];
   if (DEMO && E.selecionado === id) { await carregarParadas(); const ult = d?.paradas?.[v.padrao]?.at(-1); if (ult !== undefined && E.paradas?.[ult]) mostrarLojas('#lojaDestino', [ult], 'destino'); }
   await carregarParadas();
   if (E.selecionado === id) atualizarPainelVeiculo();
 }
 function atualizarPainelVeiculo() {
   const v = E.veiculos.get(E.selecionado);
-  if (!v) { const s = $('#pIdade'); if (s) s.textContent = 'sem sinal'; return; }
-  const vel = $('#pVel'); if (vel) vel.textContent = v.vel < 3 ? 'parado' : `${Math.round(v.vel)} km/h`;
+  if (!v) { const s = $('#pIdade'); if (s) s.textContent = tr('sem sinal'); return; }
+  const vel = $('#pVel'); if (vel) vel.textContent = v.vel < 3 ? tr('parado') : `${Math.round(v.vel)} km/h`;
   const prox = $('#pProxima'), idx = E.paradaPorId.get(v.paragem);
-  if (prox) prox.innerHTML = idx === undefined ? '' : `${v.estado === 'STOPPED_AT' ? 'Parado em' : 'Próxima paragem:'} <b>${esc(E.paradas[idx][2])}</b>`;
+  if (prox) prox.innerHTML = idx === undefined ? '' : `${v.estado === 'STOPPED_AT' ? tr('Parado em') : tr('Próxima paragem:')} <b>${esc(E.paradas[idx][2])}</b>`;
   atualizarIdade();
 }
 function atualizarIdade() {
@@ -329,18 +412,18 @@ function atualizarIdade() {
   const idade = Date.now() / 1000 - v.ts; s.textContent = haQuanto(idade); s.classList.toggle('idade-velha', idade > 180);
 }
 function seguir(id) {
-  E.seguindo = id; const b = $('#bSeguir'); if (b) { b.textContent = 'Deixar de seguir'; b.classList.add('on'); }
+  E.seguindo = id; const b = $('#bSeguir'); if (b) { b.textContent = tr('Deixar de seguir'); b.classList.add('on'); }
   const v = E.veiculos.get(id); if (v) map.easeTo({ center: posAtual(v), zoom: Math.max(map.getZoom(), 15.5), duration: 900 });
 }
-function pararDeSeguir() { E.seguindo = null; const b = $('#bSeguir'); if (b) { b.textContent = 'Seguir no mapa'; b.classList.remove('on'); } }
+function pararDeSeguir() { E.seguindo = null; const b = $('#bSeguir'); if (b) { b.textContent = tr('Seguir no mapa'); b.classList.remove('on'); } }
 
 function abrirEstacao(p) {
-  const modo = { metro: 'Estação de metro', mts: 'Paragem do Metro Sul do Tejo', comboio: 'Estação de comboio', barco: 'Terminal fluvial', eletrico: 'Paragem de elétrico' }[p.modo] || 'Estação';
+  const modo = tr({ metro: 'Estação de metro', mts: 'Paragem do Metro Sul do Tejo', comboio: 'Estação de comboio', barco: 'Terminal fluvial', eletrico: 'Paragem de elétrico' }[p.modo] || 'Estação');
   abrirPainel(`
     <div class="etiqueta">${modo}</div>
     <h2>${esc(p.nome)}</h2>
     <p class="sub">${esc(p.linhas)}</p>
-    <p class="nota">Os operadores de metro, comboio, barco e elétrico ainda não publicam a posição dos veículos em dados abertos. Por isso o mapa mostra as linhas e as estações, mas não os veículos ao vivo.</p>`);
+    <p class="nota">${tr('Os operadores de metro, comboio, barco e elétrico ainda não publicam a posição dos veículos em dados abertos. Por isso o mapa mostra as linhas e as estações, mas não os veículos ao vivo.')}</p>`);
 }
 
 function acharParada(lon, lat) {
@@ -352,12 +435,13 @@ async function abrirParada(p) {
   const idx = acharParada(+p.lon, +p.lat); if (idx < 0) return;
   const [, , nome, lids, sid] = E.paradas[idx];
   abrirPainel(`
-    <div class="etiqueta">Paragem ${esc(sid)}</div>
+    <div class="etiqueta">${tr('Paragem {s}', { s: esc(sid) })}</div>
     <h2>${esc(nome)}</h2>
-    <p class="sub">${lids.length} ${lids.length === 1 ? 'linha passa' : 'linhas passam'} aqui</p>
-    <ul class="lista chegadas" id="chegadas"><li class="nota">A procurar as próximas passagens…</li></ul>
+    <p class="sub">${plural(lids.length, '{n} linha passa aqui', '{n} linhas passam aqui')}</p>
+    <ul class="lista chegadas" id="chegadas"><li class="nota">${tr('A procurar as próximas passagens…')}</li></ul>
+    <div class="acoes" style="margin-top:12px">${streetView(E.paradas[idx][0], E.paradas[idx][1])}</div>
     <div id="lojaParagem"></div>
-    <p class="nota"><span class="vivo"></span>previsão ao vivo, pelo GPS do autocarro. Sem o ponto verde: hora prevista no horário.</p>`);
+    <p class="nota"><span class="vivo"></span>${tr('previsão ao vivo, pelo GPS do autocarro. Sem o ponto verde: hora prevista no horário.')}</p>`);
   E.paradaAberta = idx;
   if (DEMO) mostrarLojas('#lojaParagem', [idx], 'paragem');
   await preencherChegadas(idx);
@@ -386,18 +470,18 @@ async function preencherChegadas(idx) {
   let porLinha;
   try { porLinha = await passagens(sid); } catch { porLinha = null; }
   const ul = $('#chegadas'); if (!ul || E.paradaAberta !== idx) return;
-  if (!porLinha) { ul.innerHTML = '<li class="nota">Não foi possível obter as previsões agora. A tentar de novo…</li>'; return; }
+  if (!porLinha) { ul.innerHTML = `<li class="nota">${tr('Não foi possível obter as previsões agora. A tentar de novo…')}</li>`; return; }
   const comPassagem = [...porLinha.keys()].sort((a, b) => porLinha.get(a)[0].t - porLinha.get(b)[0].t || ordemNum(a, b));
   const semPassagem = lids.filter((l) => !porLinha.has(l)).sort(ordemNum);
   ul.innerHTML = comPassagem.map((lid) => {
     const i = infoLinha(lid);
     const [prox, dep] = porLinha.get(lid);
-    const quando = `<span class="eta"><b class="${prox.vivo ? '' : 'horario'}">${prox.vivo ? '<span class="vivo"></span>' : ''}${textoMin(prox.seg)}</b>${dep ? `<small class="${dep.vivo ? '' : 'horario'}">depois ${textoMin(dep.seg)}</small>` : ''}</span>`;
+    const quando = `<span class="eta"><b class="${prox.vivo ? '' : 'horario'}">${prox.vivo ? '<span class="vivo"></span>' : ''}${textoMin(prox.seg)}</b>${dep ? `<small class="${dep.vivo ? '' : 'horario'}">${tr('depois {t}', { t: textoMin(dep.seg) })}</small>` : ''}</span>`;
     const veic = prox.veic && E.veiculos.has(prox.veic) ? prox.veic : '';
     return `<li><button data-linha="${esc(lid)}" ${veic ? `data-veiculo="${esc(veic)}"` : ''}>${chip(i)}<span class="eta-nome">${esc(prox.destino || i.nome)}</span>${quando}</button></li>`;
   }).join('')
-    + (semPassagem.length ? `<li class="sem-passagem"><span class="nota">${comPassagem.length ? 'Sem passagens nas próximas 2 h:' : 'Nenhuma passagem nas próximas 2 horas. Linhas desta paragem:'}</span><span class="lista-chips">${semPassagem.map((l) => `<button data-linha="${esc(l)}">${chip(infoLinha(l))}</button>`).join('')}</span></li>` : '')
-    || '<li class="nota">Nenhuma linha registada nesta paragem.</li>';
+    + (semPassagem.length ? `<li class="sem-passagem"><span class="nota">${tr(comPassagem.length ? 'Sem passagens nas próximas 2 h:' : 'Nenhuma passagem nas próximas 2 horas. Linhas desta paragem:')}</span><span class="lista-chips">${semPassagem.map((l) => `<button data-linha="${esc(l)}">${chip(infoLinha(l))}</button>`).join('')}</span></li>` : '')
+    || `<li class="nota">${tr('Nenhuma linha registada nesta paragem.')}</li>`;
   ul.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
     const id = b.dataset.veiculo;
     if (id && E.veiculos.has(id)) { const v = E.veiculos.get(id); map.easeTo({ center: posAtual(v), zoom: Math.max(map.getZoom(), 15) }); abrirVeiculo(id); }
@@ -440,16 +524,16 @@ async function selecionarLinha(lid, { manterVeiculo, semZoom } = {}) {
   const destinos = d ? [...new Set(Object.values(d.padroes).map((p) => p[0]).filter(Boolean))] : [];
   const nParagens = d ? new Set(Object.values(d.paradas).flat()).size : 0;
   abrirPainel(`
-    <div class="etiqueta">Linha da Carris Metropolitana</div>
+    <div class="etiqueta">${tr('Linha da Carris Metropolitana')}</div>
     <div class="cabeca">${chip(i)}<h2>${esc(i.nome)}</h2></div>
     <div class="dados">
-      <div class="dado"><b>${naLinha.length}</b><span>${naLinha.length === 1 ? 'autocarro no mapa agora' : 'autocarros no mapa agora'}</span></div>
-      <div class="dado"><b>${nParagens || '–'}</b><span>paragens no percurso</span></div>
+      <div class="dado"><b>${naLinha.length}</b><span>${tr(naLinha.length === 1 ? 'autocarro no mapa agora' : 'autocarros no mapa agora')}</span></div>
+      <div class="dado"><b>${nParagens || '–'}</b><span>${tr('paragens no percurso')}</span></div>
     </div>
-    ${destinos.length ? `<p class="sub">Destinos: ${destinos.slice(0, 4).map(esc).join(' · ')}</p>` : ''}
-    ${naLinha.length ? '' : '<p class="nota">Nenhum autocarro desta linha está a enviar sinal agora. Pode ser fora do horário de serviço.</p>'}
+    ${destinos.length ? `<p class="sub">${tr('Destinos: ')}${destinos.slice(0, 4).map(esc).join(' · ')}</p>` : ''}
+    ${naLinha.length ? '' : `<p class="nota">${tr('Nenhum autocarro desta linha está a enviar sinal agora. Pode ser fora do horário de serviço.')}</p>`}
     <div id="lojasLinha"></div>
-    <div class="acoes" style="margin-top:12px"><button class="botao sec" id="bLimpar">Ver todas as linhas</button></div>`);
+    <div class="acoes" style="margin-top:12px"><button class="botao sec" id="bLimpar">${tr('Ver todas as linhas')}</button></div>`);
   if (DEMO && d) { const ult = new Set(Object.values(d.paradas).map((l) => l.at(-1))); mostrarLojas('#lojasLinha', [...new Set(Object.values(d.paradas).flat())], 'linha', ult); }
   $('#bLimpar').addEventListener('click', () => { limparLinha(); fecharPainel(); });
 }
@@ -485,8 +569,8 @@ inp.addEventListener('input', () => {
   res.sort((a, b) => a[0] - b[0] || ordemNum(a[2][0], b[2][0]));
   const barcos = buscarBarcos(q);
   opcoes = [...barcos.map((rid) => 'barco:' + rid), ...res.slice(0, 8 - barcos.length).map((r) => r[1])]; ativa = -1;
-  sug.innerHTML = opcoes.length ? opcoes.map((lid, k) => { if (lid.startsWith('barco:')) return opcaoBarco(lid.slice(6), k); const i = infoLinha(lid); const n = ao.get(lid) || 0; return `<li role="option" id="op${k}" data-linha="${esc(lid)}" aria-selected="false">${chip(i)}<div><div class="sug-nome">${esc(i.nome)}</div><div class="sug-tipo">${n ? n + (n === 1 ? ' autocarro' : ' autocarros') + ' no mapa agora' : 'nenhum no mapa agora'}</div></div></li>`; }).join('')
-    : '<li class="vazio">Nenhuma linha encontrada.</li>';
+  sug.innerHTML = opcoes.length ? opcoes.map((lid, k) => { if (lid.startsWith('barco:')) return opcaoBarco(lid.slice(6), k); const i = infoLinha(lid); const n = ao.get(lid) || 0; return `<li role="option" id="op${k}" data-linha="${esc(lid)}" aria-selected="false">${chip(i)}<div><div class="sug-nome">${esc(i.nome)}</div><div class="sug-tipo">${n ? plural(n, '{n} autocarro no mapa agora', '{n} autocarros no mapa agora') : tr('nenhum no mapa agora')}</div></div></li>`; }).join('')
+    : `<li class="vazio">${tr('Nenhuma linha encontrada.')}</li>`;
   sug.hidden = false; inp.setAttribute('aria-expanded', 'true');
 });
 inp.addEventListener('keydown', (e) => {
@@ -525,7 +609,7 @@ function carregarParadas() {
 
 // ---------- perto de mim ----------
 $('#pertoDeMim').addEventListener('click', () => {
-  if (!navigator.geolocation) return mostrarAviso('Este navegador não indica a sua localização.', 5000);
+  if (!navigator.geolocation) return mostrarAviso(tr('Este navegador não indica a sua localização.'), 5000);
   const b = $('#pertoDeMim'); b.classList.add('ativo');
   navigator.geolocation.getCurrentPosition(async (pos) => {
     const c = [pos.coords.longitude, pos.coords.latitude];
@@ -534,13 +618,13 @@ $('#pertoDeMim').addEventListener('click', () => {
     await carregarParadas();
     const perto = (E.paradas || []).map((p) => [dist(c, p), p]).filter(([d]) => d < 500).sort((a, b) => a[0] - b[0]).slice(0, 8);
     abrirPainel(`
-      <div class="etiqueta">Perto de si</div>
-      <h2>${perto.length ? 'Paragens a menos de 500 m' : 'Nenhuma paragem a menos de 500 m'}</h2>
-      <ul class="lista">${perto.map(([d, p]) => `<li><button data-lon="${p[0]}" data-lat="${p[1]}" data-nome="${esc(p[2])}"><b>${Math.round(d)} m</b><span>${esc(p[2])}<br><small class="nota">${p[3].length} ${p[3].length === 1 ? 'linha' : 'linhas'}</small></span></button></li>`).join('')}</ul>
-      ${perto.length ? '' : '<p class="nota">O mapa cobre as linhas da Carris Metropolitana nos 18 concelhos da Área Metropolitana de Lisboa.</p>'}`);
+      <div class="etiqueta">${tr('Perto de si')}</div>
+      <h2>${tr(perto.length ? 'Paragens a menos de 500 m' : 'Nenhuma paragem a menos de 500 m')}</h2>
+      <ul class="lista">${perto.map(([d, p]) => `<li><button data-lon="${p[0]}" data-lat="${p[1]}" data-nome="${esc(p[2])}"><b>${Math.round(d)} m</b><span>${esc(p[2])}<br><small class="nota">${plural(p[3].length, '{n} linha', '{n} linhas')}</small></span></button></li>`).join('')}</ul>
+      ${perto.length ? '' : `<p class="nota">${tr('O mapa cobre as linhas da Carris Metropolitana nos 18 concelhos da Área Metropolitana de Lisboa.')}</p>`}`);
     $('#conteudoPainel').querySelectorAll('[data-lon]').forEach((x) => x.addEventListener('click', () => { map.easeTo({ center: [+x.dataset.lon, +x.dataset.lat], zoom: 17 }); abrirParada({ lon: x.dataset.lon, lat: x.dataset.lat }); }));
     proximasPerto(perto);
-  }, () => { b.classList.remove('ativo'); mostrarAviso('Não foi possível obter a sua localização. Verifique a permissão do navegador.', 5000); }, { enableHighAccuracy: true, timeout: 12000 });
+  }, () => { b.classList.remove('ativo'); mostrarAviso(tr('Não foi possível obter a sua localização. Verifique a permissão do navegador.'), 5000); }, { enableHighAccuracy: true, timeout: 12000 });
 });
 async function proximasPerto(perto) {
   await Promise.all(perto.map(async ([, p]) => {
@@ -548,7 +632,7 @@ async function proximasPerto(perto) {
     let melhor = null;
     for (const [lid, lista] of porLinha) if (lista[0] && (!melhor || lista[0].t < melhor.t)) melhor = { ...lista[0], lid };
     const alvo = document.querySelector(`#conteudoPainel [data-lon="${p[0]}"][data-lat="${p[1]}"] small`);
-    if (alvo && melhor) { const t = textoMin(melhor.seg); alvo.innerHTML += ` · próximo: <b>${esc(infoLinha(melhor.lid).num)}</b> ${t === 'a chegar' ? 'a chegar' : (t.includes(':') ? 'às ' : 'em ') + t}`; }
+    if (alvo && melhor) { const t = textoMin(melhor.seg); alvo.innerHTML += `${tr(' · próximo: ')}<b>${esc(infoLinha(melhor.lid).num)}</b> ${t === tr('a chegar') ? t : tr(t.includes(':') ? 'às ' : 'em ') + t}`; }
   }));
 }
 let marcadorEu;
@@ -568,7 +652,8 @@ $('#modo3d').addEventListener('click', (e) => {
 let tAviso;
 function mostrarAviso(t, ms) { const a = $('#aviso'); a.textContent = t; a.hidden = false; clearTimeout(tAviso); if (ms) tAviso = setTimeout(esconderAviso, ms); }
 function esconderAviso() { $('#aviso').hidden = true; }
-$('#abrirSobre').addEventListener('click', () => $('#sobre').showModal());
+function abrirSobre() { const d = $('#sobre'); d.showModal(); d.scrollTop = 0; const h = d.querySelector(':scope > div:not([hidden]) h2'); h.tabIndex = -1; h.focus(); }
+$('#abrirSobre').addEventListener('click', abrirSobre);
 
 // ---------- instalar como app (PWA) ----------
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -576,17 +661,17 @@ let pedidoInstalar = null;
 const btnInstalar = $('#instalar');
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pedidoInstalar = e; btnInstalar.hidden = false; });
 btnInstalar.addEventListener('click', async () => {
-  if (!pedidoInstalar) return $('#sobre').showModal();
+  if (!pedidoInstalar) return abrirSobre();
   pedidoInstalar.prompt();
   await pedidoInstalar.userChoice.catch(() => {});
   pedidoInstalar = null; btnInstalar.hidden = true;
 });
-window.addEventListener('appinstalled', () => { btnInstalar.hidden = true; mostrarAviso('Mova-se instalado! Procure o ícone no ecrã principal.', 5000); });
+window.addEventListener('appinstalled', () => { btnInstalar.hidden = true; mostrarAviso(tr('Mova-se instalado! Procure o ícone no ecrã principal.'), 5000); });
 // No iPhone não existe o aviso automático de instalar: mostra a dica uma vez.
 const ehIphone = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 if (ehIphone && !instalado && !localStorage.getItem('movase-dica-ios')) {
-  setTimeout(() => { mostrarAviso('Dica: toque em Partilhar → "Adicionar ao ecrã principal" para usar o Mova-se como app.', 9000); localStorage.setItem('movase-dica-ios', '1'); }, 4000);
+  setTimeout(() => { mostrarAviso(tr('Dica: toque em Partilhar → "Adicionar ao ecrã principal" para usar o Mova-se como app.'), 9000); localStorage.setItem('movase-dica-ios', '1'); }, 4000);
 }
 
 // ---------- demonstração: anúncios de lojas perto das paragens ----------
@@ -745,7 +830,7 @@ function moverBarcos() {
 const horaDe = (s) => { s = ((Math.round(s) % DIA_S) + DIA_S) % DIA_S; return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`; };
 function textoPartida(seg, abs) {
   const m = Math.round(seg / 60);
-  if (m < 1) return 'a sair';
+  if (m < 1) return tr('a sair');
   if (m <= 59) return `${m} min`;
   return horaDe(abs);
 }
@@ -768,32 +853,33 @@ function partidas(tid, soLinha) {
   return res.sort((a, b) => a.horas[0].abs - b.horas[0].abs);
 }
 function htmlPartidas(lista) {
-  if (!lista.length) return '<li class="nota">Sem partidas nas próximas 24 horas.</li>';
+  if (!lista.length) return `<li class="nota">${tr('Sem partidas nas próximas 24 horas.')}</li>`;
   return lista.map((g) => {
     const l = B.dados.linhas[g.rid], [a, b] = g.horas;
-    return `<li><button data-barco-linha="${esc(g.rid)}">${chipBarco(l)}<span class="eta-nome">→ ${esc(g.destino)}<br><small class="nota">${Math.round(a.duracao / 60)} min de viagem${l.preco != null ? ' · ' + precoTxt(l.preco) : ''}</small></span><span class="eta"><b class="horario">${textoPartida(a.falta, a.abs)}</b>${b ? `<small class="horario">depois ${horaDe(b.abs)}</small>` : ''}</span></button></li>`;
+    return `<li><button data-barco-linha="${esc(g.rid)}">${chipBarco(l)}<span class="eta-nome">→ ${esc(g.destino)}<br><small class="nota">${tr('{n} min de viagem', { n: Math.round(a.duracao / 60) })}${l.preco != null ? ' · ' + precoTxt(l.preco) : ''}</small></span><span class="eta"><b class="horario">${textoPartida(a.falta, a.abs)}</b>${b ? `<small class="horario">${tr('depois {t}', { t: horaDe(b.abs) })}</small>` : ''}</span></button></li>`;
   }).join('');
 }
 function ligarBotoesBarco() {
   $('#conteudoPainel').querySelectorAll('[data-barco-linha]').forEach((x) => x.addEventListener('click', () => abrirLinhaBarco(x.dataset.barcoLinha)));
   $('#conteudoPainel').querySelectorAll('[data-terminal]').forEach((x) => x.addEventListener('click', () => abrirTerminal(x.dataset.terminal, true)));
 }
-const NOTA_BARCOS = '<p class="nota">Horário oficial da Transtejo Soflusa. A Transtejo ainda não publica a posição dos barcos em tempo real: no mapa, o barco aparece onde deveria estar segundo o horário.</p>';
+const NOTA_BARCOS = `<p class="nota">${tr('Horário oficial da Transtejo Soflusa. A Transtejo ainda não publica a posição dos barcos em tempo real: no mapa, o barco aparece onde deveria estar segundo o horário.')}</p>`;
 
 function abrirTerminal(tid, voar) {
   if (!B.dados) return;
   if (String(tid).startsWith('osm:')) {
-    return abrirPainel(`<div class="etiqueta">Terminal fluvial</div><h2>${esc(String(tid).slice(4))}</h2><p class="sub">Ligação Setúbal – Tróia</p>
-      <p class="nota">Esta ligação é feita pela Atlantic Ferries, que ainda não publica horários em dados abertos. Consulte os horários junto do operador.</p>`);
+    return abrirPainel(`<div class="etiqueta">${tr('Terminal fluvial')}</div><h2>${esc(String(tid).slice(4))}</h2><p class="sub">${tr('Ligação Setúbal – Tróia')}</p>
+      <p class="nota">${tr('Esta ligação é feita pela Atlantic Ferries, que ainda não publica horários em dados abertos. Consulte os horários junto do operador.')}</p>`);
   }
   const t = B.dados.terminais[tid]; if (!t) return;
   if (voar) map.easeTo({ center: [t[1], t[2]], zoom: Math.max(map.getZoom(), 13.5), duration: 800 });
   const desenhar = () => {
     abrirPainel(`
-      <div class="etiqueta">Terminal fluvial · Transtejo Soflusa</div>
+      <div class="etiqueta">${tr('Terminal fluvial · Transtejo Soflusa')}</div>
       <h2>${esc(t[0])}</h2>
-      <p class="sub">Próximas partidas</p>
+      <p class="sub">${tr('Próximas partidas')}</p>
       <ul class="lista chegadas">${htmlPartidas(partidas(tid))}</ul>
+      <div class="acoes" style="margin-top:12px">${streetView(t[1], t[2])}</div>
       ${NOTA_BARCOS}`);
     ligarBotoesBarco();
     E.terminalAberto = tid;
@@ -810,17 +896,17 @@ function abrirBarco(k) {
   const agora = lisboa(0).seg - base;
   const proxima = pa.find((p) => p[1] >= agora) || pa[pa.length - 1];
   abrirPainel(`
-    <div class="etiqueta">Barco · Transtejo Soflusa</div>
+    <div class="etiqueta">${tr('Barco · Transtejo Soflusa')}</div>
     <div class="cabeca">${chipBarco(l)}<h2>${esc(l.nome)}</h2></div>
-    <p class="sub">Destino: <b>${esc(destino)}</b></p>
+    <p class="sub">${tr('Destino: ')}<b>${esc(destino)}</b></p>
     <div class="dados">
-      <div class="dado"><b>${horaDe(pa[0][2])}</b><span>saída de ${esc(nomeT(pa[0][0]))}</span></div>
-      <div class="dado"><b>${horaDe(pa[pa.length - 1][1])}</b><span>chegada a ${esc(nomeT(pa[pa.length - 1][0]))}</span></div>
+      <div class="dado"><b>${horaDe(pa[0][2])}</b><span>${tr('saída de {t}', { t: esc(nomeT(pa[0][0])) })}</span></div>
+      <div class="dado"><b>${horaDe(pa[pa.length - 1][1])}</b><span>${tr('chegada a {t}', { t: esc(nomeT(pa[pa.length - 1][0])) })}</span></div>
     </div>
-    ${pa.length > 2 ? `<p class="sub">Escalas: ${pa.map((p) => `${esc(nomeT(p[0]))} ${horaDe(p[1])}`).join(' · ')}</p>` : ''}
-    <p class="sub">Próximo terminal: <b>${esc(nomeT(proxima[0]))}</b></p>
-    <div class="acoes" style="margin-top:12px"><button class="botao sec" data-terminal="${esc(proxima[0])}">Partidas de ${esc(nomeT(proxima[0]))}</button></div>
-    <p class="nota"><b>Posição estimada pelo horário</b>, não pelo GPS. A Transtejo ainda não publica a posição dos barcos em tempo real.</p>`);
+    ${pa.length > 2 ? `<p class="sub">${tr('Escalas: ')}${pa.map((p) => `${esc(nomeT(p[0]))} ${horaDe(p[1])}`).join(' · ')}</p>` : ''}
+    <p class="sub">${tr('Próximo terminal:')} <b>${esc(nomeT(proxima[0]))}</b></p>
+    <div class="acoes" style="margin-top:12px"><button class="botao sec" data-terminal="${esc(proxima[0])}">${tr('Partidas de {t}', { t: esc(nomeT(proxima[0])) })}</button></div>
+    <p class="nota">${tr('<b>Posição estimada pelo horário</b>, não pelo GPS. A Transtejo ainda não publica a posição dos barcos em tempo real.')}</p>`);
   ligarBotoesBarco();
   if (info) map.easeTo({ center: info.pos, zoom: Math.max(map.getZoom(), 12.5), duration: 700 });
 }
@@ -838,13 +924,13 @@ function abrirLinhaBarco(rid) {
   if (!caixa.isEmpty()) map.fitBounds(caixa, { padding: { top: tel ? 220 : 80, bottom: tel ? 300 : 60, left: tel ? 30 : 440, right: tel ? 30 : 400 }, maxZoom: 13.5, duration: 900 });
   const nAgora = [...B.posicoes.keys()].filter((k) => B.dados.viagens[k][0] === rid).length;
   abrirPainel(`
-    <div class="etiqueta">Ligação fluvial · Transtejo Soflusa</div>
+    <div class="etiqueta">${tr('Ligação fluvial · Transtejo Soflusa')}</div>
     <div class="cabeca">${chipBarco(l)}<h2>${esc(l.nome)}</h2></div>
     <div class="dados">
-      <div class="dado"><b>${nAgora}</b><span>${nAgora === 1 ? 'barco a navegar agora' : 'barcos a navegar agora'}</span></div>
-      <div class="dado"><b>${precoTxt(l.preco) || '–'}</b><span>bilhete simples</span></div>
+      <div class="dado"><b>${nAgora}</b><span>${tr(nAgora === 1 ? 'barco a navegar agora' : 'barcos a navegar agora')}</span></div>
+      <div class="dado"><b>${precoTxt(l.preco) || '–'}</b><span>${tr('bilhete simples')}</span></div>
     </div>
-    ${terms.map((tid) => { const lista = partidas(tid, rid); return lista.length ? `<p class="sub" style="margin-top:10px">Partidas de <b>${esc(B.dados.terminais[tid]?.[0] || tid)}</b></p><ul class="lista chegadas">${htmlPartidas(lista)}</ul>` : ''; }).join('')}
+    ${terms.map((tid) => { const lista = partidas(tid, rid); return lista.length ? `<p class="sub" style="margin-top:10px">${tr('Partidas de')} <b>${esc(B.dados.terminais[tid]?.[0] || tid)}</b></p><ul class="lista chegadas">${htmlPartidas(lista)}</ul>` : ''; }).join('')}
     ${NOTA_BARCOS}`);
   $('#conteudoPainel').querySelectorAll('[data-barco-linha]').forEach((x) => (x.disabled = true));
 }
@@ -860,5 +946,27 @@ function buscarBarcos(q) {
 function opcaoBarco(rid, k) {
   const l = B.dados.linhas[rid];
   const n = [...B.posicoes.keys()].filter((x) => B.dados.viagens[x][0] === rid).length;
-  return `<li role="option" id="op${k}" data-linha="barco:${esc(rid)}" aria-selected="false">${chipBarco(l)}<div><div class="sug-nome">⛴ ${esc(l.nome)}</div><div class="sug-tipo">Barco · ${n ? n + (n === 1 ? ' a navegar agora' : ' a navegar agora') : 'nenhum a navegar agora'}</div></div></li>`;
+  return `<li role="option" id="op${k}" data-linha="barco:${esc(rid)}" aria-selected="false">${chipBarco(l)}<div><div class="sug-nome">⛴ ${esc(l.nome)}</div><div class="sug-tipo">${tr('Barco')} · ${n ? tr('{n} a navegar agora', { n }) : tr('nenhum a navegar agora')}</div></div></li>`;
 }
+
+// ---------- fundo: satélite ou mapa ----------
+// Satélite: imagens Esri World Imagery, com os nomes de ruas e lugares do mapa base por cima.
+// As camadas de preenchimento e as linhas do mapa base escondem-se; os nomes (symbol) ficam.
+let CAMADAS_BASE = [];
+function prepararSatelite() {
+  CAMADAS_BASE = map.getStyle().layers.filter((l) => l.type !== 'symbol').map((l) => l.id);
+  const antes = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
+  map.addSource('satelite', { type: 'raster', tileSize: 256, maxzoom: 19,
+    tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+    attribution: 'Satélite: Esri, Maxar, Earthstar Geographics' });
+  map.addLayer({ id: 'satelite', type: 'raster', source: 'satelite', layout: { visibility: 'none' }, paint: { 'raster-brightness-max': 0.78, 'raster-saturation': -0.15 } }, antes);
+  aplicarFundo(localStorage.getItem('movase-fundo') || 'satelite');
+}
+function aplicarFundo(f) {
+  const sat = f === 'satelite';
+  for (const id of CAMADAS_BASE) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', sat ? 'none' : 'visible');
+  map.setLayoutProperty('satelite', 'visibility', sat ? 'visible' : 'none');
+  const b = $('#fundo'); if (b) { b.textContent = sat ? tr('Mapa') : tr('Satélite'); b.setAttribute('aria-pressed', sat); b.title = sat ? tr('Mapa') : tr('Satélite'); }
+  localStorage.setItem('movase-fundo', f);
+}
+$('#fundo')?.addEventListener('click', () => aplicarFundo(localStorage.getItem('movase-fundo') === 'mapa' ? 'satelite' : 'mapa'));

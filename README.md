@@ -99,3 +99,11 @@ Setúbal – Tróia (Atlantic Ferries) aparece só com o percurso, porque não h
 Para atualizar os horários, descarregue o GTFS oficial (https://api.transtejo.pt/files/GTFS.zip ou, se estiver fora do ar, a cópia https://files.mobilitydatabase.org/mdb-2921/latest.zip). Descompacte-o numa pasta e corra:
 
     node scripts/preparar-barcos.mjs <pasta-do-gtfs>
+
+## Idioma, legenda e fundo do mapa
+
+- **Português e inglês**: o botão EN/PT no topo troca a língua, e a escolha fica guardada. Sem escolha, o app usa português se o telemóvel estiver em português, e inglês nos outros casos. Os textos estão em `EN` e `tr()` (js/app.js) e nos blocos `.txt-pt` e `.txt-en` do "?".
+- **Legenda do mapa**: no "?", com os símbolos e as cores.
+- **Satélite**: é o fundo padrão (Esri World Imagery), com os nomes das ruas por cima. O botão Mapa/Satélite troca o fundo.
+  - Atenção: o uso gratuito destas imagens serve para projetos sem fins comerciais. Antes de vender ou pôr anúncios, é preciso uma conta com chave (Esri Location Platform ou MapTiler).
+- **Street View**: as paragens e os terminais têm um botão que abre o local no Google Maps. É só um link, sem chave nem custos.

@@ -1,6 +1,6 @@
 // Service worker do Mova-se: guarda o "esqueleto" da app para abrir rápido e com internet fraca.
 // As posições ao vivo (API da Carris Metropolitana, outro domínio) nunca vêm do cache.
-const VERSAO = 'movase-v4';
+const VERSAO = 'movase-v5';
 const ESQUELETO = [
   '/', '/index.html', '/manifest.webmanifest',
   '/css/estilo.css', '/js/app.js',

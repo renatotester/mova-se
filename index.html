@@ -31,7 +31,8 @@
       <h1>Mova-se <span class="cidade">Lisboa</span></h1>
       <p class="ao-vivo"><span class="pulso" aria-hidden="true"></span><span id="contagem">A carregar…</span></p>
     </div>
-    <button class="icone-btn" id="abrirSobre" aria-label="Sobre o projeto">?</button>
+    <button class="icone-btn lingua" id="lingua" lang="en" aria-label="Switch to English">EN</button>
+    <button class="icone-btn" id="abrirSobre" aria-label="Legenda e informações">?</button>
   </div>
   <div class="busca">
     <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -55,6 +56,7 @@
   <button class="ctrl" id="pertoDeMim" aria-label="Perto de mim" title="Perto de mim">
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2"/></svg>
   </button>
+  <button class="ctrl fundo" id="fundo" aria-pressed="true" title="Mapa">Mapa</button>
   <button class="ctrl" id="modo3d" aria-label="Alternar vista 3D" title="Vista 3D" aria-pressed="false">3D</button>
 </div>
 
@@ -66,24 +68,79 @@
 </aside>
 
 <dialog id="sobre" class="sobre">
-  <h2>Mova-se</h2>
-  <p>Mapa dos transportes públicos da Área Metropolitana de Lisboa. Mostra onde estão <b>agora</b> os autocarros da Carris Metropolitana e quanto falta para chegarem a cada paragem, com as linhas de metro, comboio, barco e elétrico.</p>
-  <h3>Instalar no telemóvel</h3>
-  <ul>
-    <li><b>Android (Chrome):</b> toque no botão <b>Instalar</b> do mapa (a seta para baixo) ou no menu ⋮ → <b>Instalar aplicação</b>.</li>
-    <li><b>iPhone (Safari):</b> toque em <b>Partilhar</b> (o quadrado com a seta) → <b>Adicionar ao ecrã principal</b>.</li>
-  </ul>
-  <h3>De onde vêm os dados</h3>
-  <ul>
-    <li><b>Posição dos autocarros e previsão de chegada:</b> API aberta da <a href="https://carrismetropolitana.pt" target="_blank" rel="noopener">Carris Metropolitana</a> (licença CC BY 4.0). Atualiza a cada ~20 segundos.</li>
-    <li><b>Linhas, percursos e paragens:</b> GTFS da TML - Transportes Metropolitanos de Lisboa (CC BY 4.0), <span id="versaoGtfs"></span>.</li>
-    <li><b>Barcos:</b> horários e percursos oficiais da <a href="https://ttsl.pt" target="_blank" rel="noopener">Transtejo Soflusa</a> (GTFS). A posição dos barcos no mapa é estimada pelo horário, porque a Transtejo ainda não a publica em tempo real. Setúbal – Tróia: só o percurso.</li>
-    <li><b>Metro, comboio e elétrico:</b> traçado e estações do OpenStreetMap. Estes operadores ainda não publicam a posição dos veículos em dados abertos.</li>
-    <li><b>Mapa:</b> © colaboradores do OpenStreetMap, OpenFreeMap e OpenMapTiles.</li>
-  </ul>
-  <p class="nota">Projeto independente, sem ligação à Carris Metropolitana, à TML nem a outros operadores. A posição mostrada é a última enviada pelo GPS do veículo.</p>
-  <p class="nota">Desenvolvido por <b>Renato Bernardo</b> · <a href="https://github.com/renatotester" target="_blank" rel="noopener">github.com/renatotester</a></p>
-  <form method="dialog"><button class="botao">Fechar</button></form>
+  <div class="txt-pt" lang="pt-PT">
+    <h2>Mova-se</h2>
+    <p>Mapa dos transportes públicos da Área Metropolitana de Lisboa. Mostra onde estão <b>agora</b> os autocarros da Carris Metropolitana e quanto falta para chegarem a cada paragem, com os barcos e as linhas de metro, comboio e elétrico.</p>
+    <h3>Legenda do mapa</h3>
+    <ul class="legenda">
+      <li><i class="sw sw-bus" aria-hidden="true"></i><span><b>Autocarro</b>, com a cor da linha. A seta mostra para onde vai. Mais transparente: o GPS não envia sinal há mais de 3 minutos.</span></li>
+      <li><i class="sw sw-sel" aria-hidden="true"></i><span>Autocarro que está a ver (anel branco).</span></li>
+      <li><i class="sw sw-paragem" aria-hidden="true"></i><span>Paragem de autocarro. Aparece quando aproxima o mapa. Toque para ver quanto falta.</span></li>
+      <li><i class="sw sw-vivo" aria-hidden="true"></i><span>Na paragem: <b class="verde">tempo a verde com ponto</b> é previsão ao vivo, pelo GPS. <b>Tempo a branco</b> é a hora do horário.</span></li>
+      <li><i class="sw sw-linha" aria-hidden="true"></i><span>Linha escolhida na pesquisa: percurso iluminado, com as paragens.</span></li>
+      <li><i class="sw sw-barco" aria-hidden="true">CA</i><span><b>Barco</b>, com a sigla da ligação (CA, SX, MT, BR, TF). Posição estimada pelo horário.</span></li>
+      <li><i class="sw sw-rota-barco" aria-hidden="true"></i><span>Percurso do barco (tracejado).</span></li>
+      <li><i class="sw sw-terminal" aria-hidden="true"></i><span>Terminal fluvial. Toque para ver as próximas partidas.</span></li>
+      <li><i class="sw sw-metro" aria-hidden="true"></i><span><b>Metro de Lisboa</b>: linhas Amarela, Azul, Verde e Vermelha. Estações com anel branco.</span></li>
+      <li><i class="sw sw-comboio" aria-hidden="true"></i><span><b>Comboio</b> (CP e Fertagus), cada linha com a sua cor.</span></li>
+      <li><i class="sw sw-mts" aria-hidden="true"></i><span><b>Metro Sul do Tejo</b>. Paragens com anel azul-claro.</span></li>
+      <li><i class="sw sw-eletrico" aria-hidden="true"></i><span><b>Elétrico</b> de Lisboa. Paragens com anel laranja.</span></li>
+      <li><i class="sw sw-eu" aria-hidden="true"></i><span>A sua posição (botão de localização).</span></li>
+      <li><i class="sw sw-pulso" aria-hidden="true"></i><span>Ponto no topo: <b class="verde">verde</b>, dados a chegar; <b class="vermelho">vermelho</b>, sem dados há mais de 1 minuto.</span></li>
+    </ul>
+    <h3>Instalar no telemóvel</h3>
+    <ul>
+      <li><b>Android (Chrome):</b> toque no botão <b>Instalar</b> do mapa (a seta para baixo) ou no menu ⋮ → <b>Instalar aplicação</b>.</li>
+      <li><b>iPhone (Safari):</b> toque em <b>Partilhar</b> (o quadrado com a seta) → <b>Adicionar ao ecrã principal</b>.</li>
+    </ul>
+    <h3>De onde vêm os dados</h3>
+    <ul>
+      <li><b>Posição dos autocarros e previsão de chegada:</b> API aberta da <a href="https://carrismetropolitana.pt" target="_blank" rel="noopener">Carris Metropolitana</a> (licença CC BY 4.0). Atualiza a cada ~20 segundos.</li>
+      <li><b>Linhas, percursos e paragens:</b> GTFS da TML - Transportes Metropolitanos de Lisboa (CC BY 4.0), <span class="versaoGtfs"></span>.</li>
+      <li><b>Barcos:</b> horários e percursos oficiais da <a href="https://ttsl.pt" target="_blank" rel="noopener">Transtejo Soflusa</a> (GTFS). A posição dos barcos no mapa é estimada pelo horário, porque a Transtejo ainda não a publica em tempo real. Setúbal – Tróia: só o percurso.</li>
+      <li><b>Metro, comboio e elétrico:</b> traçado e estações do OpenStreetMap. Estes operadores ainda não publicam a posição dos veículos em dados abertos.</li>
+      <li><b>Mapa:</b> © colaboradores do OpenStreetMap, OpenFreeMap e OpenMapTiles.</li>
+    </ul>
+    <p class="nota">Projeto independente, sem ligação à Carris Metropolitana, à TML nem a outros operadores. A posição mostrada é a última enviada pelo GPS do veículo.</p>
+    <p class="nota">Desenvolvido por <b>Renato Bernardo</b> · <a href="https://github.com/renatotester" target="_blank" rel="noopener">github.com/renatotester</a></p>
+  </div>
+  <div class="txt-en" lang="en" hidden>
+    <h2>Mova-se</h2>
+    <p>Public transport map of the Lisbon Metropolitan Area. It shows where the Carris Metropolitana buses are <b>right now</b> and how long until they reach each stop, together with ferries and the metro, train and tram lines.</p>
+    <h3>Map legend</h3>
+    <ul class="legenda">
+      <li><i class="sw sw-bus" aria-hidden="true"></i><span><b>Bus</b>, in its route colour. The arrow shows where it is heading. More transparent: no GPS signal for more than 3 minutes.</span></li>
+      <li><i class="sw sw-sel" aria-hidden="true"></i><span>The bus you are viewing (white ring).</span></li>
+      <li><i class="sw sw-paragem" aria-hidden="true"></i><span>Bus stop. Shown when you zoom in. Tap it to see when the next bus arrives.</span></li>
+      <li><i class="sw sw-vivo" aria-hidden="true"></i><span>At a stop: <b class="verde">green time with a dot</b> is a live GPS prediction. <b>White time</b> is the timetable.</span></li>
+      <li><i class="sw sw-linha" aria-hidden="true"></i><span>Route chosen in the search: highlighted path with its stops.</span></li>
+      <li><i class="sw sw-barco" aria-hidden="true">CA</i><span><b>Ferry</b>, with the route code (CA, SX, MT, BR, TF). Position estimated from the timetable.</span></li>
+      <li><i class="sw sw-rota-barco" aria-hidden="true"></i><span>Ferry route (dashed).</span></li>
+      <li><i class="sw sw-terminal" aria-hidden="true"></i><span>Ferry terminal. Tap it to see the next departures.</span></li>
+      <li><i class="sw sw-metro" aria-hidden="true"></i><span><b>Lisbon Metro</b>: Yellow, Blue, Green and Red lines. Stations with a white ring.</span></li>
+      <li><i class="sw sw-comboio" aria-hidden="true"></i><span><b>Train</b> (CP and Fertagus), each line in its own colour.</span></li>
+      <li><i class="sw sw-mts" aria-hidden="true"></i><span><b>Metro Sul do Tejo</b> (light rail). Stops with a light-blue ring.</span></li>
+      <li><i class="sw sw-eletrico" aria-hidden="true"></i><span>Lisbon <b>tram</b>. Stops with an orange ring.</span></li>
+      <li><i class="sw sw-eu" aria-hidden="true"></i><span>Your location (location button).</span></li>
+      <li><i class="sw sw-pulso" aria-hidden="true"></i><span>Dot at the top: <b class="verde">green</b>, data is arriving; <b class="vermelho">red</b>, no data for more than 1 minute.</span></li>
+    </ul>
+    <h3>Install on your phone</h3>
+    <ul>
+      <li><b>Android (Chrome):</b> tap the <b>Install</b> button on the map (the down arrow) or the ⋮ menu → <b>Install app</b>.</li>
+      <li><b>iPhone (Safari):</b> tap <b>Share</b> (the square with the arrow) → <b>Add to Home Screen</b>.</li>
+    </ul>
+    <h3>Where the data comes from</h3>
+    <ul>
+      <li><b>Bus positions and arrival predictions:</b> open API of <a href="https://carrismetropolitana.pt" target="_blank" rel="noopener">Carris Metropolitana</a> (CC BY 4.0 licence). Updated about every 20 seconds.</li>
+      <li><b>Routes, paths and stops:</b> GTFS from TML - Transportes Metropolitanos de Lisboa (CC BY 4.0), <span class="versaoGtfs"></span>.</li>
+      <li><b>Ferries:</b> official timetables and routes from <a href="https://ttsl.pt" target="_blank" rel="noopener">Transtejo Soflusa</a> (GTFS). Ferry positions are estimated from the timetable, because Transtejo does not publish them in real time yet. Setúbal – Tróia: route only.</li>
+      <li><b>Metro, train and tram:</b> lines and stations from OpenStreetMap. These operators do not publish vehicle positions as open data yet.</li>
+      <li><b>Map:</b> © OpenStreetMap contributors, OpenFreeMap and OpenMapTiles.</li>
+    </ul>
+    <p class="nota">Independent project, not affiliated with Carris Metropolitana, TML or any other operator. The position shown is the last one sent by the vehicle's GPS.</p>
+    <p class="nota">Developed by <b>Renato Bernardo</b> · <a href="https://github.com/renatotester" target="_blank" rel="noopener">github.com/renatotester</a></p>
+  </div>
+  <form method="dialog"><button class="botao" id="fecharSobre">Fechar</button></form>
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
