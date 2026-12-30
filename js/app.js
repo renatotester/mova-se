@@ -1042,7 +1042,9 @@ function corEtapa(l) {
 }
 function chipEtapa(l) {
   const [cor, txt] = corEtapa(l), [ic] = modoDe(l.mode);
-  return `<span class="chip etapa" style="background:${cor};color:${txt}">${ic} ${esc(l.routeShortName || l.displayName || '')}</span>`;
+  let nome = l.routeShortName || l.displayName || '';
+  if (/Comboios de Portugal/i.test(l.agencyName || '') && nome.length < 3) nome = 'CP';   // a CP usa siglas como "U" (urbanos)
+  return `<span class="chip etapa" style="background:${cor};color:${txt}">${ic} ${esc(nome)}</span>`;
 }
 
 function abrirPlaneador() {
