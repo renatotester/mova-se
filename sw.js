@@ -1,6 +1,6 @@
 // Service worker do Mova-se: guarda o "esqueleto" da app para abrir rápido e com internet fraca.
 // As posições ao vivo (API da Carris Metropolitana, outro domínio) nunca vêm do cache.
-const VERSAO = 'movase-v7';
+const VERSAO = 'movase-v8';
 const ESQUELETO = [
   '/', '/index.html', '/manifest.webmanifest',
   '/css/estilo.css', '/js/app.js',
@@ -26,7 +26,11 @@ self.addEventListener('fetch', (e) => {
   const nosso = url.origin === location.origin;
   if (!nosso && !DE_FORA.some((p) => req.url.startsWith(p))) return;
 
-  // Abrir o app: tenta a rede primeiro (para pegar versão nova), cai no cache sem internet.
+  // Abrir o app, código e estilos: rede primeiro (versão nova sempre junta), cache só sem internet.
+  if (nosso && req.mode !== 'navigate' && /\.(js|css|html|webmanifest)$/.test(url.pathname)) {
+    e.respondWith(fetch(req).then((r) => { if (r.ok) guardar(req, r.clone()); return r; }).catch(() => caches.match(req)));
+    return;
+  }
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then((r) => { guardar('/', r.clone()); return r; }).catch(() => caches.match('/')));
     return;

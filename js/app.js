@@ -67,6 +67,8 @@ const EN = {
   '{h} de {p}': '{h} from {p}', '{n} transbordo': '{n} transfer', '{n} transbordos': '{n} transfers', 'Só a pé': 'Walk only', 'destino': 'destination',
   'A pé {m} min ({d} m) até {a}': 'Walk {m} min ({d} m) to {a}', 'A pé': 'Walk', 'Autocarro': 'Bus', 'Metro': 'Metro', 'Comboio': 'Train', 'Elétrico': 'Tram',
   'Teleférico': 'Cable car', 'Ascensor': 'Funicular', 'Transporte': 'Transport', '{n} paragem': '{n} stop', '{n} paragens': '{n} stops', 'Outras opções': 'Other options',
+  'A procurar "{t}"…': 'Looking for "{t}"…', 'Não encontrei "{t}" na Área de Lisboa. Experimente outro nome ou escolha no mapa.': 'Could not find "{t}" in the Lisbon area. Try another name or pick it on the map.',
+  'Escreva a origem e o destino, ou use a sua localização ou o mapa.': 'Enter the origin and destination, or use your location or the map.',
   'hora ao vivo. Sem o ponto verde: hora do horário. Confirme sempre no local.': 'live time. Without the green dot: timetable time. Always check on site.', 'Ver o local no Street View': 'See the place on Street View',
 };
 function tr(pt, v) {
@@ -1088,6 +1090,7 @@ function abrirPlaneador() {
 let tGeo = null;
 function ligarCampo(campo) {
   const inpC = $(campo === 'de' ? '#pDe' : '#pPara'), lista = $('#pSug');
+  inpC.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(tGeo); lista.hidden = true; inpC.blur(); procurarRotas(); } });
   inpC.addEventListener('input', () => {
     P[campo] = null; clearTimeout(tGeo);
     const texto = inpC.value.trim(); if (texto.length < 3) { lista.hidden = true; return; }
@@ -1161,7 +1164,17 @@ function marcarPontos() {
 async function procurarRotas() {
   const ul = $('#pResultados'); if (!ul) return;
   $('#pSug').hidden = true;
-  if (!P.de || !P.para) { ul.innerHTML = `<li class="nota">${tr('Escolha a origem e o destino da lista de sugestões, no mapa ou com a sua localização.')}</li>`; return; }
+  // Quem escreve e toca logo em "Procurar" sem escolher sugestão: usa o primeiro local encontrado.
+  for (const campo of ['de', 'para']) {
+    const el = $(campo === 'de' ? '#pDe' : '#pPara'), texto = el?.value.trim() || '';
+    if (P[campo] || !texto) continue;
+    ul.innerHTML = `<li class="nota">${tr('A procurar "{t}"…', { t: esc(texto) })}</li>`;
+    const r = await geocodificar(texto);
+    if (!r.length) { ul.innerHTML = `<li class="nota">${tr('Não encontrei "{t}" na Área de Lisboa. Experimente outro nome ou escolha no mapa.', { t: esc(texto) })}</li>`; el.focus(); return; }
+    P[campo] = { nome: r[0].nome, lat: r[0].lat, lon: r[0].lon }; el.value = r[0].nome;
+  }
+  marcarPontos();
+  if (!P.de || !P.para) { ul.innerHTML = `<li class="nota">${tr('Escreva a origem e o destino, ou use a sua localização ou o mapa.')}</li>`; return; }
   if (!dentroAML(P.de.lat, P.de.lon) || !dentroAML(P.para.lat, P.para.lon)) { ul.innerHTML = `<li class="nota">${tr('O Mova-se planeia viagens dentro da Área Metropolitana de Lisboa.')}</li>`; return; }
   const h = $('#pHora'); P.hora = h.value;
   const iso = P.quando === 'agora' ? new Date().toISOString() : lisboaParaISO(h.value || agoraLisboaLocal());
