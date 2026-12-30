@@ -176,3 +176,36 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sw-pulso::before { width: 9px; height: 9px; border-radius: 50%; background: var(--menta); box-shadow: 14px 0 0 var(--laranja); margin-left: -14px; }
 .ctrl.fundo { font-size: 11px; letter-spacing: -0.01em; }
 a.botao { text-decoration: none; text-align: center; display: block; }
+
+/* Planear viagem */
+.rotas-btn { flex: none; width: 36px; height: 36px; margin-right: -4px; border-radius: 10px; border: 0; background: var(--menta); color: #04200f; display: grid; place-items: center; }
+.plano { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.campos { position: relative; display: flex; flex-direction: column; gap: 6px; padding-right: 40px; }
+.campo { display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--borda); border-radius: 12px; padding: 0 6px 0 12px; }
+.campo input { flex: 1; min-width: 0; background: none; border: 0; color: var(--texto); font: inherit; font-size: 15px; padding: 11px 0; outline: none; }
+.campo input::placeholder { color: #6f7f96; }
+.ponto-o, .ponto-d { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2.5px solid #4aa3ff; }
+.ponto-d { border-color: #ff5a4f; background: #ff5a4f; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
+.mini { border: 0; background: none; font-size: 16px; padding: 4px; }
+.trocar { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--borda); background: rgba(255, 255, 255, 0.06); font-size: 17px; }
+.plano-sug { margin: -4px 0 0; box-shadow: none; }
+.sug-ic { width: 24px; text-align: center; flex: none; }
+.quando { display: flex; gap: 8px; flex-wrap: wrap; }
+.quando select, .quando input { background: rgba(255, 255, 255, 0.06); color: var(--texto); border: 1px solid var(--borda); border-radius: 10px; padding: 9px 10px; font: inherit; font-size: 14px; color-scheme: dark; }
+.quando select option { background: #101a2c; }
+.rotas li button { width: 100%; align-items: center; }
+.rota-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.rota-horas { font-weight: 800; font-size: 15.5px; }
+.rota-etapas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.chip.etapa { min-width: 0; font-size: 12.5px; padding: 2px 7px; border-radius: 7px; }
+.etapa-pe { font-size: 12.5px; color: var(--suave); }
+.seta-etapa { color: #6f7f96; font-size: 13px; }
+.rota-dur { flex: none; font-size: 16px; color: var(--menta); }
+.passos li { align-items: flex-start; }
+.passo-ic { flex: none; min-width: 52px; display: flex; justify-content: center; padding-top: 2px; }
+.passo.pe { color: var(--suave); }
+.passo-modo { display: block; font-size: 11.5px; color: var(--suave); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px; }
+.creditos a { color: var(--suave); }
+.marca-plano { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+.marca-o { background: #4aa3ff; }
+.marca-d { background: #ff5a4f; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); width: 22px; height: 22px; }

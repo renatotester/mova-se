@@ -54,7 +54,20 @@ const EN = {
   '<b>Posição estimada pelo horário</b>, não pelo GPS. A Transtejo ainda não publica a posição dos barcos em tempo real.': '<b>Position estimated from the timetable</b>, not GPS. Transtejo does not publish ferry positions in real time yet.',
   'Ligação fluvial · Transtejo Soflusa': 'Ferry route · Transtejo Soflusa', 'barco a navegar agora': 'ferry sailing now', 'barcos a navegar agora': 'ferries sailing now',
   'bilhete simples': 'single ticket', 'Partidas de': 'Departures from', 'Barco': 'Ferry', '{n} a navegar agora': '{n} sailing now', 'nenhum a navegar agora': 'none sailing now',
-  'Satélite': 'Satellite', 'Mapa': 'Map', 'Ver o local no Street View': 'See the place on Street View',
+  'Satélite': 'Satellite', 'Mapa': 'Map',
+  'Como chegar': 'Directions', 'De: morada, paragem ou local': 'From: address, stop or place', 'Para: morada, paragem ou local': 'To: address, stop or place',
+  'Escolher no mapa': 'Pick on map', 'Trocar origem e destino': 'Swap origin and destination', 'Partir da minha localização': 'Start from my location', 'Quando': 'When',
+  'Partir agora': 'Leave now', 'Partir às': 'Leave at', 'Chegar até às': 'Arrive by', 'Procurar rotas': 'Find routes', 'Rotas calculadas pelo': 'Routes calculated by',
+  'com os dados abertos dos operadores': 'with open data from the operators', 'Toque no mapa para escolher o ponto.': 'Tap the map to pick the point.',
+  'Nenhum local encontrado na Área de Lisboa.': 'No place found in the Lisbon area.', 'Paragem / estação': 'Stop / station', 'Ponto no mapa': 'Point on map', 'A minha localização': 'My location',
+  'Escolha a origem e o destino da lista de sugestões, no mapa ou com a sua localização.': 'Choose the origin and destination from the suggestions, on the map or with your location.',
+  'O Mova-se planeia viagens dentro da Área Metropolitana de Lisboa.': 'Mova-se plans trips within the Lisbon Metropolitan Area.', 'A procurar rotas…': 'Finding routes…',
+  'Não foi possível calcular rotas agora. Tente de novo daqui a pouco.': 'Could not calculate routes right now. Please try again shortly.',
+  'Nenhuma rota encontrada para esta hora. Experimente outra hora ou um ponto mais perto de uma paragem.': 'No route found for this time. Try another time or a point closer to a stop.',
+  '{h} de {p}': '{h} from {p}', '{n} transbordo': '{n} transfer', '{n} transbordos': '{n} transfers', 'Só a pé': 'Walk only', 'destino': 'destination',
+  'A pé {m} min ({d} m) até {a}': 'Walk {m} min ({d} m) to {a}', 'A pé': 'Walk', 'Autocarro': 'Bus', 'Metro': 'Metro', 'Comboio': 'Train', 'Elétrico': 'Tram',
+  'Teleférico': 'Cable car', 'Ascensor': 'Funicular', 'Transporte': 'Transport', '{n} paragem': '{n} stop', '{n} paragens': '{n} stops', 'Outras opções': 'Other options',
+  'hora ao vivo. Sem o ponto verde: hora do horário. Confirme sempre no local.': 'live time. Without the green dot: timetable time. Always check on site.', 'Ver o local no Street View': 'See the place on Street View',
 };
 function tr(pt, v) {
   let s = LINGUA === 'en' && EN[pt] != null ? EN[pt] : pt;
@@ -83,7 +96,7 @@ function aplicarLingua() {
     ['#busca', 'placeholder', 'Search route: 1740, Almada, Sintra…'], ['#busca', 'aria-label', 'Search route'], ['#limparBusca', 'aria-label', 'Clear search'],
     ['#abrirSobre', 'aria-label', 'Legend and information'], ['.filtros', 'aria-label', 'What to show on the map'], ['#instalar', 'aria-label', 'Install Mova-se on your phone'],
     ['#instalar', 'title', 'Install app'], ['#pertoDeMim', 'aria-label', 'Near me'], ['#pertoDeMim', 'title', 'Near me'], ['#modo3d', 'aria-label', 'Toggle 3D view'],
-    ['#modo3d', 'title', '3D view'], ['#fecharPainel', 'aria-label', 'Close'], ['#mapa', 'aria-label', 'Lisbon Metropolitan Area transport map'],
+    ['#modo3d', 'title', '3D view'], ['#fecharPainel', 'aria-label', 'Close'], ['#abrirRotas', 'aria-label', 'Directions'], ['#abrirRotas', 'title', 'Directions'], ['#mapa', 'aria-label', 'Lisbon Metropolitan Area transport map'],
   ];
   for (const [sel, at, txt] of atrib) $(sel)?.setAttribute(at, txt);
 }
@@ -176,6 +189,13 @@ map.on('load', async () => {
   map.addLayer({ id: 'rota-linha', type: 'line', source: 'rota', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': ['get', 'cor'], 'line-width': 4 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
   map.addLayer({ id: 'rota-pontos', type: 'circle', source: 'rota', filter: ['==', ['geometry-type'], 'Point'], minzoom: 12,
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 2.5, 16, 5], 'circle-color': '#0b1220', 'circle-stroke-color': ['get', 'cor'], 'circle-stroke-width': 2 } });
+
+  // Viagem planeada (Transitous)
+  map.addSource('plano', { type: 'geojson', data: vazio() });
+  map.addLayer({ id: 'plano-contorno', type: 'line', source: 'plano', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'pe'], 0]], paint: { 'line-color': '#0b1220', 'line-width': 9 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+  map.addLayer({ id: 'plano-linha', type: 'line', source: 'plano', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'pe'], 0]], paint: { 'line-color': ['get', 'cor'], 'line-width': 6 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+  map.addLayer({ id: 'plano-pe', type: 'line', source: 'plano', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'pe'], 1]], paint: { 'line-color': '#e8eef7', 'line-width': 4, 'line-dasharray': [0.1, 1.8] }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+  map.addLayer({ id: 'plano-pontos', type: 'circle', source: 'plano', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 6, 'circle-color': '#ffffff', 'circle-stroke-color': ['get', 'cor'], 'circle-stroke-width': 3 } });
 
   // Paragens (perto de mim / zoom alto)
   map.addSource('paradas', { type: 'geojson', data: vazio() });
@@ -343,10 +363,11 @@ function tique() {
 
 // ---------- cliques ----------
 function clicarMapa(ev) {
+  if (P.escolher) return escolherNoMapa(ev.lngLat);
   const camadas = ['lojas', 'barcos', 'barcos-sigla', 'veiculos', 'veiculos-seta', 'barcos-terminais', 'trilhos-estacoes', 'rota-pontos', 'paradas'].filter((c) => map.getLayer(c));
   const pad = 10, b = [[ev.point.x - pad, ev.point.y - pad], [ev.point.x + pad, ev.point.y + pad]];
   const f = map.queryRenderedFeatures(b, { layers: camadas })[0];
-  if (!f) { if (!E.linhaSel) fecharPainel(); return; }
+  if (!f) { if (!E.linhaSel && E.modoPainel !== 'plano') fecharPainel(); return; }
   if (f.layer.id === 'lojas') return abrirLoja(f.properties.id, 'mapa');
   if (f.layer.id.startsWith('barcos-terminais')) return abrirTerminal(f.properties.id);
   if (f.layer.id.startsWith('barcos')) return abrirBarco(+f.properties.id);
@@ -356,11 +377,15 @@ function clicarMapa(ev) {
 }
 
 // ---------- painel ----------
-function abrirPainel(html) {
+function abrirPainel(html, opcoes = {}) {
+  if (E.modoPainel === 'plano' && opcoes.tipo !== 'plano') limparPlano();
+  E.modoPainel = opcoes.tipo || null;
   E.paradaAberta = null; E.terminalAberto = null;
   $('#conteudoPainel').innerHTML = html; $('#painel').hidden = false; document.body.classList.add('com-painel');
 }
 function fecharPainel() {
+  if (E.modoPainel === 'plano') limparPlano();
+  E.modoPainel = null;
   $('#painel').hidden = true; document.body.classList.remove('com-painel');
   E.selecionado = null; E.paradaAberta = null; pararDeSeguir(); marcarSelecionado('');
 }
@@ -970,3 +995,240 @@ function aplicarFundo(f) {
   localStorage.setItem('movase-fundo', f);
 }
 $('#fundo')?.addEventListener('click', () => aplicarFundo(localStorage.getItem('movase-fundo') === 'mapa' ? 'satelite' : 'mapa'));
+
+// ---------- planear viagem (Transitous) ----------
+// Rotas com autocarro, metro, comboio, barco e a pé, calculadas pelo Transitous (https://transitous.org),
+// serviço comunitário e gratuito para projetos abertos e sem fins comerciais. Créditos visíveis no painel.
+// Pedidos só quando a pessoa toca em "Procurar rotas" (a sugestão de locais espera a pessoa parar de escrever).
+const TRANSITOUS = 'https://api.transitous.org/api/v1';
+const CAIXA_AML = [-9.65, 38.35, -8.45, 39.2];          // oeste, sul, leste, norte
+const P = { de: null, para: null, quando: 'agora', hora: '', resultados: null, aberto: null, escolher: null, cache: new Map(), marcas: [] };
+
+function dentroAML(lat, lon) { return lon > CAIXA_AML[0] && lon < CAIXA_AML[2] && lat > CAIXA_AML[1] && lat < CAIXA_AML[3]; }
+function horaLisboa(iso) { return new Date(iso).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' }); }
+const minutos = (s) => Math.max(1, Math.round(s / 60));
+function duracaoTxt(s) { const m = Math.round(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; }
+// Hora local de Lisboa ("2026-12-30T14:05") -> instante ISO em UTC.
+function lisboaParaISO(v) {
+  const [d, h] = v.split('T'); const [y, mo, da] = d.split('-').map(Number); const [hh, mi] = h.split(':').map(Number);
+  const palpite = Date.UTC(y, mo - 1, da, hh, mi);
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(palpite)).map((x) => [x.type, x.value]));
+  const desvio = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - palpite;
+  return new Date(palpite - desvio).toISOString();
+}
+function agoraLisboaLocal() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+function polyline(s, prec = 7) {
+  const f = Math.pow(10, prec), out = []; let i = 0, la = 0, lo = 0;
+  while (i < s.length) {
+    for (const k of [0, 1]) { let r = 0, sh = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); const d = r & 1 ? ~(r >> 1) : r >> 1; if (k === 0) la += d; else lo += d; }
+    out.push([lo / f, la / f]);
+  }
+  return out;
+}
+const MODO = {
+  WALK: ['🚶', 'A pé'], BUS: ['🚌', 'Autocarro'], COACH: ['🚌', 'Autocarro'], SUBWAY: ['Ⓜ', 'Metro'], METRO: ['🚆', 'Comboio'], RAIL: ['🚆', 'Comboio'],
+  SUBURBAN: ['🚆', 'Comboio'], REGIONAL_RAIL: ['🚆', 'Comboio'], REGIONAL_FAST_RAIL: ['🚆', 'Comboio'], LONG_DISTANCE: ['🚆', 'Comboio'], HIGHSPEED_RAIL: ['🚆', 'Comboio'],
+  FERRY: ['⛴', 'Barco'], TRAM: ['🚋', 'Elétrico'], CABLE_CAR: ['🚡', 'Teleférico'], FUNICULAR: ['🚞', 'Ascensor'], AERIAL_LIFT: ['🚡', 'Teleférico'],
+};
+const modoDe = (m) => MODO[m] || ['🚍', 'Transporte'];
+// Cor da etapa: a da Carris Metropolitana vem dos nossos dados; as outras, do próprio Transitous.
+function corEtapa(l) {
+  if (/Carris Metropolitana/i.test(l.agencyName || '') && E.linhas[l.routeShortName]) { const i = infoLinha(l.routeShortName); return [i.cor, i.txt]; }
+  if (l.routeColor) return ['#' + l.routeColor, '#' + (l.routeTextColor || 'ffffff')];
+  return [{ FERRY: '#5fc6ff', SUBWAY: '#4e84c4', TRAM: '#ffb000', BUS: '#ffc93c' }[l.mode] || '#d7dee9', '#0b1220'];
+}
+function chipEtapa(l) {
+  const [cor, txt] = corEtapa(l), [ic] = modoDe(l.mode);
+  return `<span class="chip etapa" style="background:${cor};color:${txt}">${ic} ${esc(l.routeShortName || l.displayName || '')}</span>`;
+}
+
+function abrirPlaneador() {
+  fecharSugestoes();
+  abrirPainel(`
+    <div class="etiqueta">${tr('Como chegar')}</div>
+    <div class="plano">
+      <div class="campos">
+        <div class="campo"><span class="ponto-o"></span><input id="pDe" autocomplete="off" placeholder="${tr('De: morada, paragem ou local')}" value="${esc(P.de?.nome || '')}"><button class="mini" data-escolher="de" title="${tr('Escolher no mapa')}" aria-label="${tr('Escolher no mapa')}">📍</button></div>
+        <div class="campo"><span class="ponto-d"></span><input id="pPara" autocomplete="off" placeholder="${tr('Para: morada, paragem ou local')}" value="${esc(P.para?.nome || '')}"><button class="mini" data-escolher="para" title="${tr('Escolher no mapa')}" aria-label="${tr('Escolher no mapa')}">📍</button></div>
+        <button class="trocar" id="pTrocar" title="${tr('Trocar origem e destino')}" aria-label="${tr('Trocar origem e destino')}">⇅</button>
+      </div>
+      <ul class="sugestoes plano-sug" id="pSug" hidden></ul>
+      <div class="acoes"><button class="botao sec" id="pMeuLocal">◎ ${tr('Partir da minha localização')}</button></div>
+      <div class="quando">
+        <select id="pQuando" aria-label="${tr('Quando')}">
+          <option value="agora">${tr('Partir agora')}</option><option value="partir">${tr('Partir às')}</option><option value="chegar">${tr('Chegar até às')}</option>
+        </select>
+        <input type="datetime-local" id="pHora" ${P.quando === 'agora' ? 'hidden' : ''}>
+      </div>
+      <button class="botao" id="pProcurar">${tr('Procurar rotas')}</button>
+    </div>
+    <ul class="lista rotas" id="pResultados"></ul>
+    <p class="nota creditos">${tr('Rotas calculadas pelo')} <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a> ${tr('com os dados abertos dos operadores')} · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`, { tipo: 'plano' });
+  const q = $('#pQuando'), h = $('#pHora');
+  q.value = P.quando; h.value = P.hora || agoraLisboaLocal();
+  q.addEventListener('change', () => { P.quando = q.value; h.hidden = q.value === 'agora'; if (!h.hidden && !h.value) h.value = agoraLisboaLocal(); });
+  h.addEventListener('change', () => (P.hora = h.value));
+  for (const campo of ['de', 'para']) ligarCampo(campo);
+  $('#pTrocar').addEventListener('click', () => { [P.de, P.para] = [P.para, P.de]; $('#pDe').value = P.de?.nome || ''; $('#pPara').value = P.para?.nome || ''; marcarPontos(); });
+  $('#pMeuLocal').addEventListener('click', usarMinhaLocalizacao);
+  $('#conteudoPainel').querySelectorAll('[data-escolher]').forEach((b) => b.addEventListener('click', () => {
+    P.escolher = b.dataset.escolher; mostrarAviso(tr('Toque no mapa para escolher o ponto.'), 6000);
+    if (window.innerWidth < 700) { $('#painel').hidden = true; document.body.classList.remove('com-painel'); }
+  }));
+  $('#pProcurar').addEventListener('click', procurarRotas);
+  if (P.resultados) mostrarResultados();
+  marcarPontos();
+}
+
+let tGeo = null;
+function ligarCampo(campo) {
+  const inpC = $(campo === 'de' ? '#pDe' : '#pPara'), lista = $('#pSug');
+  inpC.addEventListener('input', () => {
+    P[campo] = null; clearTimeout(tGeo);
+    const texto = inpC.value.trim(); if (texto.length < 3) { lista.hidden = true; return; }
+    tGeo = setTimeout(async () => {
+      const r = await geocodificar(texto); if (inpC.value.trim() !== texto) return;
+      lista.innerHTML = r.length ? r.map((x, k) => `<li data-k="${k}"><span class="sug-ic">${x.ic}</span><div><div class="sug-nome">${esc(x.nome)}</div><div class="sug-tipo">${esc(x.zona)}</div></div></li>`).join('') : `<li class="vazio">${tr('Nenhum local encontrado na Área de Lisboa.')}</li>`;
+      lista.hidden = false;
+      lista.querySelectorAll('[data-k]').forEach((li) => li.addEventListener('click', () => {
+        const x = r[+li.dataset.k]; P[campo] = { nome: x.nome, lat: x.lat, lon: x.lon }; inpC.value = x.nome; lista.hidden = true; marcarPontos();
+        if (P.de && P.para) procurarRotas();
+      }));
+    }, 450);
+  });
+}
+async function geocodificar(texto) {
+  const chave = 'g|' + LINGUA + '|' + texto.toLowerCase();
+  if (P.cache.has(chave)) return P.cache.get(chave);
+  let res = [];
+  try {
+    const r = await fetch(`${TRANSITOUS}/geocode?text=${encodeURIComponent(texto)}&language=${LINGUA}&place=38.72,-9.14`);
+    const j = r.ok ? await r.json() : [];
+    const vistos = new Set();
+    for (const x of j) {
+      if (!dentroAML(x.lat, x.lon)) continue;
+      const zona = (x.areas || []).find((a) => a.default)?.name || '';
+      const nome = x.type === 'ADDRESS' ? [x.street, x.houseNumber].filter(Boolean).join(' ') || x.name : x.name;
+      const k = nome + '|' + zona; if (vistos.has(k)) continue; vistos.add(k);
+      res.push({ nome, zona: (x.type === 'STOP' ? tr('Paragem / estação') + ' · ' : '') + zona, lat: x.lat, lon: x.lon, ic: x.type === 'STOP' ? '🚏' : x.type === 'ADDRESS' ? '🏠' : '📍' });
+      if (res.length >= 6) break;
+    }
+  } catch { res = []; }
+  P.cache.set(chave, res);
+  return res;
+}
+async function nomeDoPonto(lat, lon) {
+  try {
+    const r = await fetch(`${TRANSITOUS}/reverse-geocode?place=${lat},${lon}&language=${LINGUA}`);
+    const j = r.ok ? await r.json() : []; const x = j[0];
+    if (x) return x.type === 'ADDRESS' ? [x.street, x.houseNumber].filter(Boolean).join(' ') || x.name : x.name;
+  } catch { /* sem nome */ }
+  return tr('Ponto no mapa');
+}
+async function escolherNoMapa(lngLat) {
+  const campo = P.escolher; P.escolher = null; esconderAviso();
+  P[campo] = { nome: tr('Ponto no mapa'), lat: lngLat.lat, lon: lngLat.lng };
+  abrirPlaneador();
+  const nome = await nomeDoPonto(lngLat.lat, lngLat.lng);
+  if (P[campo]?.lat === lngLat.lat) { P[campo].nome = nome; const el = $(campo === 'de' ? '#pDe' : '#pPara'); if (el) el.value = nome; }
+  if (P.de && P.para) procurarRotas();
+}
+function usarMinhaLocalizacao() {
+  if (!navigator.geolocation) return mostrarAviso(tr('Este navegador não indica a sua localização.'), 5000);
+  navigator.geolocation.getCurrentPosition((pos) => {
+    const c = [pos.coords.longitude, pos.coords.latitude]; marcarEu(c);
+    P.de = { nome: tr('A minha localização'), lat: c[1], lon: c[0] };
+    const el = $('#pDe'); if (el) el.value = P.de.nome;
+    marcarPontos();
+    if (P.para) procurarRotas(); else $('#pPara')?.focus();
+  }, () => mostrarAviso(tr('Não foi possível obter a sua localização. Verifique a permissão do navegador.'), 5000), { enableHighAccuracy: true, timeout: 12000 });
+}
+
+function marcarPontos() {
+  P.marcas.forEach((m) => m.remove()); P.marcas = [];
+  for (const [campo, cls] of [['de', 'marca-o'], ['para', 'marca-d']]) {
+    const p = P[campo]; if (!p) continue;
+    const el = document.createElement('div'); el.className = 'marca-plano ' + cls;
+    P.marcas.push(new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat]).addTo(map));
+  }
+}
+
+async function procurarRotas() {
+  const ul = $('#pResultados'); if (!ul) return;
+  $('#pSug').hidden = true;
+  if (!P.de || !P.para) { ul.innerHTML = `<li class="nota">${tr('Escolha a origem e o destino da lista de sugestões, no mapa ou com a sua localização.')}</li>`; return; }
+  if (!dentroAML(P.de.lat, P.de.lon) || !dentroAML(P.para.lat, P.para.lon)) { ul.innerHTML = `<li class="nota">${tr('O Mova-se planeia viagens dentro da Área Metropolitana de Lisboa.')}</li>`; return; }
+  const h = $('#pHora'); P.hora = h.value;
+  const iso = P.quando === 'agora' ? new Date().toISOString() : lisboaParaISO(h.value || agoraLisboaLocal());
+  const url = `${TRANSITOUS}/plan?fromPlace=${P.de.lat},${P.de.lon}&toPlace=${P.para.lat},${P.para.lon}&time=${encodeURIComponent(iso)}&arriveBy=${P.quando === 'chegar'}&language=${LINGUA}`;
+  ul.innerHTML = `<li class="nota">${tr('A procurar rotas…')}</li>`;
+  const chave = url.replace(/time=[^&]*/, 'time=' + iso.slice(0, 16));
+  try {
+    let j = P.cache.get(chave);
+    if (!j) { const r = await fetch(url); if (!r.ok) throw new Error(r.status); j = await r.json(); P.cache.set(chave, j); }
+    P.resultados = j;
+  } catch {
+    ul.innerHTML = `<li class="nota">${tr('Não foi possível calcular rotas agora. Tente de novo daqui a pouco.')}</li>`; return;
+  }
+  mostrarResultados();
+}
+function mostrarResultados() {
+  const ul = $('#pResultados'); if (!ul || !P.resultados) return;
+  const its = (P.resultados.itineraries || []).filter((it) => it.legs.some((l) => l.mode !== 'WALK'));
+  const ape = (P.resultados.direct || []).find((d) => d.legs?.length === 1 && d.legs[0].mode === 'WALK');
+  if (!its.length && !ape) { ul.innerHTML = `<li class="nota">${tr('Nenhuma rota encontrada para esta hora. Experimente outra hora ou um ponto mais perto de uma paragem.')}</li>`; return; }
+  ul.innerHTML = its.map((it, k) => {
+    const etapas = it.legs.map((l) => l.mode === 'WALK' ? (l.duration >= 120 ? `<span class="etapa-pe">🚶${minutos(l.duration)}</span>` : '') : chipEtapa(l)).filter(Boolean).join('<span class="seta-etapa">›</span>');
+    const primeira = it.legs.find((l) => l.mode !== 'WALK');
+    const vivo = it.legs.some((l) => l.realTime);
+    return `<li><button data-it="${k}"><span class="rota-txt"><span class="rota-horas">${horaLisboa(it.startTime)} – ${horaLisboa(it.endTime)}</span><span class="rota-etapas">${etapas}</span><small class="nota">${vivo ? '<span class="vivo"></span>' : ''}${tr('{h} de {p}', { h: horaLisboa(primeira.startTime), p: esc(primeira.from.name) })}${it.transfers ? ' · ' + plural(it.transfers, '{n} transbordo', '{n} transbordos') : ''}</small></span><b class="rota-dur">${duracaoTxt(it.duration)}</b></button></li>`;
+  }).join('') + (ape ? `<li><button data-ape="1"><span class="rota-txt"><span class="rota-horas">🚶 ${tr('Só a pé')}</span><small class="nota">${Math.round(ape.legs[0].distance || 0)} m</small></span><b class="rota-dur">${duracaoTxt(ape.duration)}</b></button></li>` : '');
+  ul.querySelectorAll('[data-it]').forEach((b) => b.addEventListener('click', () => abrirItinerario(its[+b.dataset.it])));
+  ul.querySelector('[data-ape]')?.addEventListener('click', () => abrirItinerario(ape));
+  if (its[0]) desenharItinerario(its[0], true);
+}
+
+function desenharItinerario(it, semZoom) {
+  const feats = [], caixa = new maplibregl.LngLatBounds();
+  for (const l of it.legs) {
+    const coords = l.legGeometry?.points ? polyline(l.legGeometry.points, l.legGeometry.precision || 7) : [[l.from.lon, l.from.lat], [l.to.lon, l.to.lat]];
+    coords.forEach((c) => caixa.extend(c));
+    feats.push({ type: 'Feature', properties: { pe: l.mode === 'WALK' ? 1 : 0, cor: l.mode === 'WALK' ? '#e8eef7' : corEtapa(l)[0] }, geometry: { type: 'LineString', coordinates: coords } });
+    if (l.mode !== 'WALK') for (const s of [l.from, l.to]) feats.push({ type: 'Feature', properties: { cor: corEtapa(l)[0], nome: s.name }, geometry: { type: 'Point', coordinates: [s.lon, s.lat] } });
+  }
+  map.getSource('plano')?.setData({ type: 'FeatureCollection', features: feats });
+  if (!semZoom && !caixa.isEmpty()) { const tel = window.innerWidth < 700; map.fitBounds(caixa, { padding: { top: tel ? 190 : 80, bottom: tel ? Math.round(window.innerHeight * 0.62) + 20 : 60, left: tel ? 30 : 440, right: tel ? 30 : 400 }, maxZoom: 16, duration: 900 }); }
+}
+function limparPlano() { map.getSource('plano')?.setData(vazio()); P.marcas.forEach((m) => m.remove()); P.marcas = []; P.escolher = null; }
+
+function abrirItinerario(it) {
+  desenharItinerario(it);
+  const passos = it.legs.map((l) => {
+    if (l.mode === 'WALK') {
+      if (l.duration < 30) return '';
+      const ate = l.to.name === 'END' ? (P.para?.nome || tr('destino')) : l.to.name;
+      return `<li class="passo pe"><span class="passo-ic">🚶</span><span>${tr('A pé {m} min ({d} m) até {a}', { m: minutos(l.duration), d: Math.round(l.distance || 0), a: `<b>${esc(ate)}</b>` })}</span></li>`;
+    }
+    const [, nomeModo] = modoDe(l.mode), n = (l.intermediateStops || []).length + 1;
+    return `<li class="passo"><span class="passo-ic">${chipEtapa(l)}</span><span>
+      <span class="passo-modo">${tr(nomeModo)} · ${esc(l.agencyName || '')}</span>
+      <b>${horaLisboa(l.startTime)}</b> ${esc(l.from.name)} ${l.realTime ? '<span class="vivo" title="ao vivo"></span>' : ''}<br>
+      <small class="nota">→ ${esc(l.headsign || l.routeLongName || '')} · ${plural(n, '{n} paragem', '{n} paragens')} · ${minutos(l.duration)} min</small><br>
+      <b>${horaLisboa(l.endTime)}</b> ${esc(l.to.name)}</span></li>`;
+  }).join('');
+  abrirPainel(`
+    <div class="etiqueta">${tr('Como chegar')}</div>
+    <h2>${horaLisboa(it.startTime)} – ${horaLisboa(it.endTime)} · ${duracaoTxt(it.duration)}</h2>
+    <p class="sub">${esc(P.de?.nome || '')} → ${esc(P.para?.nome || '')}</p>
+    <ul class="lista passos">${passos}</ul>
+    <div class="acoes" style="margin-top:12px"><button class="botao sec" id="pVoltar">← ${tr('Outras opções')}</button></div>
+    <p class="nota"><span class="vivo"></span>${tr('hora ao vivo. Sem o ponto verde: hora do horário. Confirme sempre no local.')}</p>
+    <p class="nota creditos">${tr('Rotas calculadas pelo')} <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a> ${tr('com os dados abertos dos operadores')} · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`, { tipo: 'plano' });
+  $('#pVoltar').addEventListener('click', abrirPlaneador);
+}
+
+if (DEMO) $('#abrirRotas').hidden = true;   // anúncios (mesmo de exemplo) não podem usar o Transitous
+else $('#abrirRotas').addEventListener('click', abrirPlaneador);

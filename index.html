@@ -38,6 +38,7 @@
     <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     <input id="busca" type="search" placeholder="Procurar linha: 1740, Almada, Sintra…" autocomplete="off" aria-label="Procurar linha" aria-controls="sugestoes" aria-expanded="false" role="combobox">
     <button class="limpar" id="limparBusca" aria-label="Limpar pesquisa" hidden>×</button>
+    <button class="rotas-btn" id="abrirRotas" aria-label="Como chegar" title="Como chegar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 20V9a3 3 0 0 1 3-3h7m0 0-3-3m3 3-3 3M18 4v11a3 3 0 0 1-3 3H8m0 0 3 3m-3-3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
   <ul id="sugestoes" class="sugestoes" role="listbox" hidden></ul>
   <div class="filtros" role="group" aria-label="O que mostrar no mapa">
@@ -99,7 +100,8 @@
       <li><b>Linhas, percursos e paragens:</b> GTFS da TML - Transportes Metropolitanos de Lisboa (CC BY 4.0), <span class="versaoGtfs"></span>.</li>
       <li><b>Barcos:</b> horários e percursos oficiais da <a href="https://ttsl.pt" target="_blank" rel="noopener">Transtejo Soflusa</a> (GTFS). A posição dos barcos no mapa é estimada pelo horário, porque a Transtejo ainda não a publica em tempo real. Setúbal – Tróia: só o percurso.</li>
       <li><b>Metro, comboio e elétrico:</b> traçado e estações do OpenStreetMap. Estes operadores ainda não publicam a posição dos veículos em dados abertos.</li>
-      <li><b>Mapa:</b> © colaboradores do OpenStreetMap, OpenFreeMap e OpenMapTiles.</li>
+      <li><b>Planear viagem:</b> rotas calculadas pelo <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a> (serviço comunitário, com os dados abertos dos operadores) e © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</li>
+      <li><b>Mapa:</b> © colaboradores do OpenStreetMap, OpenFreeMap e OpenMapTiles. Satélite: Esri, Maxar, Earthstar Geographics.</li>
     </ul>
     <p class="nota">Projeto independente, sem ligação à Carris Metropolitana, à TML nem a outros operadores. A posição mostrada é a última enviada pelo GPS do veículo.</p>
     <p class="nota">Desenvolvido por <b>Renato Bernardo</b> · <a href="https://github.com/renatotester" target="_blank" rel="noopener">github.com/renatotester</a></p>
@@ -135,7 +137,8 @@
       <li><b>Routes, paths and stops:</b> GTFS from TML - Transportes Metropolitanos de Lisboa (CC BY 4.0), <span class="versaoGtfs"></span>.</li>
       <li><b>Ferries:</b> official timetables and routes from <a href="https://ttsl.pt" target="_blank" rel="noopener">Transtejo Soflusa</a> (GTFS). Ferry positions are estimated from the timetable, because Transtejo does not publish them in real time yet. Setúbal – Tróia: route only.</li>
       <li><b>Metro, train and tram:</b> lines and stations from OpenStreetMap. These operators do not publish vehicle positions as open data yet.</li>
-      <li><b>Map:</b> © OpenStreetMap contributors, OpenFreeMap and OpenMapTiles.</li>
+      <li><b>Trip planner:</b> routes calculated by <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a> (community service using the operators' open data) and © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</li>
+      <li><b>Map:</b> © OpenStreetMap contributors, OpenFreeMap and OpenMapTiles. Satellite: Esri, Maxar, Earthstar Geographics.</li>
     </ul>
     <p class="nota">Independent project, not affiliated with Carris Metropolitana, TML or any other operator. The position shown is the last one sent by the vehicle's GPS.</p>
     <p class="nota">Developed by <b>Renato Bernardo</b> · <a href="https://github.com/renatotester" target="_blank" rel="noopener">github.com/renatotester</a></p>

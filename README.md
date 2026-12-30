@@ -107,3 +107,14 @@ Para atualizar os horários, descarregue o GTFS oficial (https://api.transtejo.p
 - **Satélite**: é o fundo padrão (Esri World Imagery), com os nomes das ruas por cima. O botão Mapa/Satélite troca o fundo.
   - Atenção: o uso gratuito destas imagens serve para projetos sem fins comerciais. Antes de vender ou pôr anúncios, é preciso uma conta com chave (Esri Location Platform ou MapTiler).
 - **Street View**: as paragens e os terminais têm um botão que abre o local no Google Maps. É só um link, sem chave nem custos.
+
+## Planear viagem (Transitous)
+
+O botão verde ao lado da pesquisa abre "Como chegar":
+- origem e destino com sugestões, a sua localização ou um ponto escolhido no mapa;
+- partir agora, partir a uma hora ou chegar até uma hora;
+- opções com autocarro, metro, comboio, barco e a pé, desenhadas no mapa passo a passo.
+
+As rotas vêm do [Transitous](https://transitous.org), um serviço comunitário e gratuito, com os créditos visíveis no painel e no "?". As regras dele exigem que o projeto seja **de código aberto e sem fins comerciais**. Por isso:
+- o planeador fica escondido no modo `?demo` (anúncios);
+- se o Mova-se passar a ter anúncios ou clientes pagos, é preciso trocar o planeador por um servidor próprio (MOTIS ou OpenTripPlanner).
