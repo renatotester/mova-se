@@ -40,7 +40,7 @@ function textoMin(seg) {
   const m = Math.round(seg / 60);
   if (m < 1) return 'a chegar';
   if (m <= 59) return `${m} min`;
-  return new Date(Date.now() + seg * 1000).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+  return new Date(Date.now() + seg * 1000).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' });
 }
 function chip(i) { return `<span class="chip" style="background:${i.cor};color:${i.txt}">${esc(i.num)}</span>`; }
 function esc(s) { return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
