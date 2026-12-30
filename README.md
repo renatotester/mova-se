@@ -1,0 +1,74 @@
+# Mova-se
+
+Quanto falta para o seu autocarro chegar? Mapa dos transportes públicos da Área Metropolitana de Lisboa que mostra onde estão **agora** os autocarros da Carris Metropolitana, com as linhas e estações de metro, comboio, Metro Sul do Tejo, barco e elétrico.
+
+## O que faz
+
+- **Autocarros em tempo real**: a posição de cada veículo, vinda do GPS e atualizada a cada ~20 segundos, com um deslize suave entre as posições.
+- **Pesquisa de linha** por número ou nome (ex.: `1740`, `Sintra`). Mostra o percurso, as paragens e os autocarros daquela linha.
+- **Seguir um autocarro**: a câmara acompanha o veículo.
+- **Detalhes do veículo**: linha, destino, velocidade, próxima paragem e há quanto tempo chegou o último sinal.
+- **Previsão de chegada na paragem**: toque numa paragem e veja em quantos minutos passa cada linha ("1740: 5 min, depois 25 min"). O ponto verde indica previsão ao vivo pelo GPS; sem ele, é a hora do horário.
+- **Perto de mim**: as paragens a menos de 500 m, com o próximo autocarro de cada uma.
+- **Metro, comboio, barco e elétrico**: traçado e estações de 30 linhas (Metropolitano de Lisboa, CP, Fertagus, MTS, Transtejo/Soflusa, Atlantic Ferries e elétricos da Carris).
+- Ligação direta para uma linha: `/#linha=1740`.
+- Funciona no telemóvel e no computador, com vista 3D.
+- **Instala como aplicação** (PWA): ícone no ecrã principal, abre em ecrã inteiro e abre mesmo com internet fraca.
+
+## De onde vêm os dados
+
+| Dado | Fonte |
+|---|---|
+| Posição dos autocarros e previsão de chegada | API aberta da Carris Metropolitana, `api.carrismetropolitana.pt` (CC BY 4.0) |
+| Linhas, percursos e paragens | GTFS da TML - Transportes Metropolitanos de Lisboa (`api.carrismetropolitana.pt/v2/gtfs`, CC BY 4.0) |
+| Metro, comboio, barco e elétrico | © colaboradores do OpenStreetMap (ODbL) |
+| Mapa de fundo | OpenFreeMap, OpenMapTiles, © colaboradores do OpenStreetMap |
+
+Os operadores de metro, comboio, barco e elétrico ainda não publicam a posição dos veículos em dados abertos.
+
+Projeto independente, sem ligação à Carris Metropolitana, à TML nem a outros operadores.
+
+## Como funciona
+
+- Site estático (HTML, CSS e JavaScript, sem framework), com o mapa em [MapLibre GL JS](https://maplibre.org/).
+- A API da Carris Metropolitana permite o acesso direto pelo navegador (CORS aberto), por isso não há servidor intermediário.
+
+| Arquivo | O que é |
+|---|---|
+| `index.html`, `css/`, `js/` | O site |
+| `data/` | Linhas, paragens, percursos e trilhos já preparados |
+| `scripts/preparar-dados.mjs` | Gera `data/` a partir do GTFS da Carris Metropolitana |
+| `scripts/preparar-trilhos.mjs` | Gera `data/trilhos.json` a partir do OpenStreetMap |
+| `scripts/servidor-dev.mjs` | Servidor para testar no computador |
+
+## Rodar no computador
+
+```bash
+node scripts/servidor-dev.mjs
+# abre http://localhost:5174
+```
+
+## Atualizar os dados das linhas
+
+O GTFS tem cerca de 150 MB (e 1,7 GB descompactado).
+
+```bash
+curl -L -o gtfs.zip https://api.carrismetropolitana.pt/v2/gtfs
+unzip gtfs.zip -d gtfs
+node scripts/preparar-dados.mjs gtfs
+node scripts/preparar-trilhos.mjs
+```
+
+## Publicar (Cloudflare Pages)
+
+Ao mudar arquivos do site, aumente `VERSAO` em `sw.js` (ex.: `movase-v2`) para os telemóveis com a app instalada receberem a versão nova.
+
+```bash
+npx wrangler pages deploy . --project-name mova-se
+```
+
+## Autor
+
+Desenvolvido por Renato Bernardo · [github.com/renatotester](https://github.com/renatotester)
+
+© 2026 Renato Bernardo. Todos os direitos reservados. Os dados pertencem às suas fontes, citadas acima.

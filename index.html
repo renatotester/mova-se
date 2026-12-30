@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mova-se · autocarros da Área Metropolitana de Lisboa em tempo real</title>
+<meta name="description" content="Quanto falta para o seu autocarro chegar? Veja onde estão agora os autocarros da Carris Metropolitana, com metro, comboio, barco e elétrico no mapa da Área Metropolitana de Lisboa.">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="img/icone.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mova-se">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Mova-se · quanto falta para o seu autocarro chegar">
+<meta property="og:description" content="Autocarros da Área Metropolitana de Lisboa em tempo real no mapa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<link href="css/estilo.css" rel="stylesheet">
+</head>
+<body>
+<div id="mapa" role="application" aria-label="Mapa dos transportes da Área Metropolitana de Lisboa"></div>
+
+<header class="topo">
+  <div class="marca">
+    <img src="img/icone.svg" alt="" width="34" height="34">
+    <div>
+      <h1>Mova-se <span class="cidade">Lisboa</span></h1>
+      <p class="ao-vivo"><span class="pulso" aria-hidden="true"></span><span id="contagem">A carregar…</span></p>
+    </div>
+    <button class="icone-btn" id="abrirSobre" aria-label="Sobre o projeto">?</button>
+  </div>
+  <div class="busca">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <input id="busca" type="search" placeholder="Procurar linha: 1740, Almada, Sintra…" autocomplete="off" aria-label="Procurar linha" aria-controls="sugestoes" aria-expanded="false" role="combobox">
+    <button class="limpar" id="limparBusca" aria-label="Limpar pesquisa" hidden>×</button>
+  </div>
+  <ul id="sugestoes" class="sugestoes" role="listbox" hidden></ul>
+  <div class="filtros" role="group" aria-label="O que mostrar no mapa">
+    <button class="filtro on" data-modo="autocarro" aria-pressed="true"><i class="bola autocarro"></i>Autocarros</button>
+    <button class="filtro on" data-modo="trilhos" aria-pressed="true"><i class="bola trilhos"></i>Metro · Comboio · Barco · Elétrico</button>
+  </div>
+</header>
+
+<div class="aviso" id="aviso" role="status" hidden></div>
+
+<div class="controles">
+  <button class="ctrl instalar" id="instalar" aria-label="Instalar o Mova-se no telemóvel" title="Instalar app" hidden>
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <button class="ctrl" id="pertoDeMim" aria-label="Perto de mim" title="Perto de mim">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2"/></svg>
+  </button>
+  <button class="ctrl" id="modo3d" aria-label="Alternar vista 3D" title="Vista 3D" aria-pressed="false">3D</button>
+</div>
+
+<footer class="rodape">Desenvolvido por <a href="https://github.com/renatotester" target="_blank" rel="noopener">Renato Bernardo</a></footer>
+
+<aside class="painel" id="painel" aria-live="polite" hidden>
+  <button class="fechar" id="fecharPainel" aria-label="Fechar">×</button>
+  <div id="conteudoPainel"></div>
+</aside>
+
+<dialog id="sobre" class="sobre">
+  <h2>Mova-se</h2>
+  <p>Mapa dos transportes públicos da Área Metropolitana de Lisboa. Mostra onde estão <b>agora</b> os autocarros da Carris Metropolitana e quanto falta para chegarem a cada paragem, com as linhas de metro, comboio, barco e elétrico.</p>
+  <h3>Instalar no telemóvel</h3>
+  <ul>
+    <li><b>Android (Chrome):</b> toque no botão <b>Instalar</b> do mapa (a seta para baixo) ou no menu ⋮ → <b>Instalar aplicação</b>.</li>
+    <li><b>iPhone (Safari):</b> toque em <b>Partilhar</b> (o quadrado com a seta) → <b>Adicionar ao ecrã principal</b>.</li>
+  </ul>
+  <h3>De onde vêm os dados</h3>
+  <ul>
+    <li><b>Posição dos autocarros e previsão de chegada:</b> API aberta da <a href="https://carrismetropolitana.pt" target="_blank" rel="noopener">Carris Metropolitana</a> (licença CC BY 4.0). Atualiza a cada ~20 segundos.</li>
+    <li><b>Linhas, percursos e paragens:</b> GTFS da TML - Transportes Metropolitanos de Lisboa (CC BY 4.0), <span id="versaoGtfs"></span>.</li>
+    <li><b>Metro, comboio, barco e elétrico:</b> traçado e estações do OpenStreetMap. Estes operadores ainda não publicam a posição dos veículos em dados abertos.</li>
+    <li><b>Mapa:</b> © colaboradores do OpenStreetMap, OpenFreeMap e OpenMapTiles.</li>
+  </ul>
+  <p class="nota">Projeto independente, sem ligação à Carris Metropolitana, à TML nem a outros operadores. A posição mostrada é a última enviada pelo GPS do veículo.</p>
+  <p class="nota">Desenvolvido por <b>Renato Bernardo</b> · <a href="https://github.com/renatotester" target="_blank" rel="noopener">github.com/renatotester</a></p>
+  <form method="dialog"><button class="botao">Fechar</button></form>
+</dialog>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
