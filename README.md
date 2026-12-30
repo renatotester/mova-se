@@ -118,3 +118,14 @@ O botão verde ao lado da pesquisa abre "Como chegar":
 As rotas vêm do [Transitous](https://transitous.org), um serviço comunitário e gratuito, com os créditos visíveis no painel e no "?". As regras dele exigem que o projeto seja **de código aberto e sem fins comerciais**. Por isso:
 - o planeador fica escondido no modo `?demo` (anúncios);
 - se o Mova-se passar a ter anúncios ou clientes pagos, é preciso trocar o planeador por um servidor próprio (MOTIS ou OpenTripPlanner).
+
+## Bugs encontrados testando
+
+| # | O que acontecia | Causa | Correção |
+|---|---|---|---|
+| 1 | Os horários das paragens apareciam com 3 a 4 horas de diferença | O relógio usava o fuso do computador do teste (Brasil), e não o de Lisboa | Todas as horas são mostradas no fuso `Europe/Lisbon` |
+| 2 | Algumas paragens diziam "Não foi possível obter as previsões" | A API responde 404 quando a paragem não tem passagens, e o app tratava isso como falha | 404 passou a significar "sem passagens nas próximas 2 horas" |
+| 3 | O planeador de rotas funcionava nos testes automáticos, mas não no telemóvel | Os testes tocavam sempre numa sugestão da lista. Quem escrevia o local e tocava logo em "Procurar" recebia só um aviso | Sem sugestão escolhida, o app usa o primeiro local encontrado; a tecla Enter também procura |
+| 4 | Depois de uma atualização, o telemóvel abria a página nova com o código antigo | O service worker respondia primeiro com a cópia guardada | Código e estilos vêm primeiro da rede; a cópia guardada só é usada sem internet |
+
+O bug 3 foi encontrado no telemóvel real: o teste automático confirmava o caminho que eu tinha desenhado, mas não o caminho que as pessoas usam.
