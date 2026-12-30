@@ -1,11 +1,11 @@
 // Service worker do Mova-se: guarda o "esqueleto" da app para abrir rápido e com internet fraca.
 // As posições ao vivo (API da Carris Metropolitana, outro domínio) nunca vêm do cache.
-const VERSAO = 'movase-v3';
+const VERSAO = 'movase-v4';
 const ESQUELETO = [
   '/', '/index.html', '/manifest.webmanifest',
   '/css/estilo.css', '/js/app.js',
   '/img/icone.svg', '/img/icone-192.png',
-  '/data/linhas.json', '/data/trilhos.json', '/data/fonte.json',
+  '/data/linhas.json', '/data/trilhos.json', '/data/fonte.json', '/data/barcos.json',
 ];
 // Bibliotecas e fontes de fora que podem ficar guardadas (o mapa base continua vindo da internet).
 const DE_FORA = ['https://unpkg.com/maplibre-gl', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com'];

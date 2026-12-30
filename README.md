@@ -85,3 +85,17 @@ Sem `?demo`, o site não mostra nenhum anúncio.
 - **No autocarro**: "Ao chegar ao destino", para a loja perto da última paragem.
 
 A loja é escolhida pela paragem, não pela localização da pessoa, e os contadores de vistas e toques ficam só no telemóvel.
+
+## Barcos (Transtejo Soflusa)
+
+Ligações Cacilhas, Seixal e Montijo – Cais do Sodré, Barreiro – Terreiro do Paço e Trafaria – Porto Brandão – Belém – Algés.
+
+- **No mapa**: percursos, terminais e barcos. A Transtejo ainda não publica a posição em tempo real, por isso o barco aparece onde deveria estar segundo o horário, e o painel diz isso.
+- **No terminal**: próximas partidas por destino, duração da viagem e preço.
+- **Na pesquisa**: escreva "cacilhas", "barreiro" ou "barco".
+
+Setúbal – Tróia (Atlantic Ferries) aparece só com o percurso, porque não há horários em dados abertos.
+
+Para atualizar os horários, descarregue o GTFS oficial (https://api.transtejo.pt/files/GTFS.zip ou, se estiver fora do ar, a cópia https://files.mobilitydatabase.org/mdb-2921/latest.zip). Descompacte-o numa pasta e corra:
+
+    node scripts/preparar-barcos.mjs <pasta-do-gtfs>

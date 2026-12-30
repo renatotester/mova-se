@@ -41,7 +41,8 @@
   <ul id="sugestoes" class="sugestoes" role="listbox" hidden></ul>
   <div class="filtros" role="group" aria-label="O que mostrar no mapa">
     <button class="filtro on" data-modo="autocarro" aria-pressed="true"><i class="bola autocarro"></i>Autocarros</button>
-    <button class="filtro on" data-modo="trilhos" aria-pressed="true"><i class="bola trilhos"></i>Metro · Comboio · Barco · Elétrico</button>
+    <button class="filtro on" data-modo="barcos" aria-pressed="true"><i class="bola barcos"></i>Barcos</button>
+    <button class="filtro on" data-modo="trilhos" aria-pressed="true"><i class="bola trilhos"></i>Metro · Comboio · Elétrico</button>
   </div>
 </header>
 
@@ -76,7 +77,8 @@
   <ul>
     <li><b>Posição dos autocarros e previsão de chegada:</b> API aberta da <a href="https://carrismetropolitana.pt" target="_blank" rel="noopener">Carris Metropolitana</a> (licença CC BY 4.0). Atualiza a cada ~20 segundos.</li>
     <li><b>Linhas, percursos e paragens:</b> GTFS da TML - Transportes Metropolitanos de Lisboa (CC BY 4.0), <span id="versaoGtfs"></span>.</li>
-    <li><b>Metro, comboio, barco e elétrico:</b> traçado e estações do OpenStreetMap. Estes operadores ainda não publicam a posição dos veículos em dados abertos.</li>
+    <li><b>Barcos:</b> horários e percursos oficiais da <a href="https://ttsl.pt" target="_blank" rel="noopener">Transtejo Soflusa</a> (GTFS). A posição dos barcos no mapa é estimada pelo horário, porque a Transtejo ainda não a publica em tempo real. Setúbal – Tróia: só o percurso.</li>
+    <li><b>Metro, comboio e elétrico:</b> traçado e estações do OpenStreetMap. Estes operadores ainda não publicam a posição dos veículos em dados abertos.</li>
     <li><b>Mapa:</b> © colaboradores do OpenStreetMap, OpenFreeMap e OpenMapTiles.</li>
   </ul>
   <p class="nota">Projeto independente, sem ligação à Carris Metropolitana, à TML nem a outros operadores. A posição mostrada é a última enviada pelo GPS do veículo.</p>

@@ -11,7 +11,7 @@ const fmt = new Intl.NumberFormat('pt-PT');
 const E = {
   linhas: {},                    // "1740" -> [numero, nome, cor, corTexto, tipo]
   veiculos: new Map(),           // id -> {...}
-  modos: { autocarro: true, trilhos: true },
+  modos: { autocarro: true, trilhos: true, barcos: true },
   linhaSel: null,                // linha selecionada
   seguindo: null,                // id do veículo que a câmara segue
   selecionado: null,             // id do veículo aberto no painel
@@ -67,7 +67,8 @@ function imagemSeta() {
   return g.getImageData(0, 0, t, t);
 }
 
-const CAMADAS_TRILHOS = ['trilhos-contorno', 'trilhos-linhas', 'trilhos-barcos', 'trilhos-estacoes', 'trilhos-nomes'];
+const CAMADAS_TRILHOS = ['trilhos-contorno', 'trilhos-linhas', 'trilhos-estacoes', 'trilhos-nomes'];
+const CAMADAS_BARCOS = ['barcos-rotas-fundo', 'barcos-rotas', 'barcos-terminais', 'barcos-terminais-nomes', 'barcos', 'barcos-sigla'];
 
 map.on('load', async () => {
   map.addImage('seta', imagemSeta(), { sdf: true, pixelRatio: 2 });
@@ -75,8 +76,12 @@ map.on('load', async () => {
   // Metro, comboio, Metro Sul do Tejo, barco e elétrico (OpenStreetMap)
   const ehLinha = ['all', ['!=', ['get', 'tipo'], 'estacao'], ['!=', ['get', 'modo'], 'barco']];
   map.addSource('trilhos', { type: 'geojson', data: 'data/trilhos.json' });
-  map.addLayer({ id: 'trilhos-barcos', type: 'line', source: 'trilhos', filter: ['all', ['!=', ['get', 'tipo'], 'estacao'], ['==', ['get', 'modo'], 'barco']],
-    paint: { 'line-color': ['get', 'cor'], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 15, 3], 'line-opacity': 0.75, 'line-dasharray': [2, 2] } });
+  // Barcos: percursos da Transtejo Soflusa (GTFS) e Setúbal–Tróia (OpenStreetMap)
+  map.addSource('barcos-rotas', { type: 'geojson', data: vazio() });
+  map.addLayer({ id: 'barcos-rotas-fundo', type: 'line', source: 'barcos-rotas',
+    paint: { 'line-color': ['get', 'cor'], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 5, 15, 14], 'line-opacity': 0.18, 'line-blur': 2 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+  map.addLayer({ id: 'barcos-rotas', type: 'line', source: 'barcos-rotas',
+    paint: { 'line-color': ['get', 'cor'], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 2, 15, 4.5], 'line-opacity': 0.95, 'line-dasharray': [2, 1.5] } });
   map.addLayer({ id: 'trilhos-contorno', type: 'line', source: 'trilhos', filter: ehLinha,
     paint: { 'line-color': '#0b1220', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 3, 15, 9] }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
   map.addLayer({ id: 'trilhos-linhas', type: 'line', source: 'trilhos', filter: ehLinha,
@@ -95,11 +100,11 @@ map.on('load', async () => {
   map.addLayer({ id: 'paradas', type: 'circle', source: 'paradas', minzoom: 14.5,
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 14.5, 2.5, 18, 6], 'circle-color': '#cfd8e6', 'circle-opacity': 0.75, 'circle-stroke-color': '#0b1220', 'circle-stroke-width': 1 } });
 
-  map.addLayer({ id: 'trilhos-estacoes', type: 'circle', source: 'trilhos', filter: ['==', ['get', 'tipo'], 'estacao'], minzoom: 11.5,
+  map.addLayer({ id: 'trilhos-estacoes', type: 'circle', source: 'trilhos', filter: ['all', ['==', ['get', 'tipo'], 'estacao'], ['!=', ['get', 'modo'], 'barco']], minzoom: 11.5,
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11.5, ['match', ['get', 'modo'], 'eletrico', 1.5, 2.5], 16, ['match', ['get', 'modo'], 'eletrico', 4, 6.5]], 'circle-color': '#0b1220',
       'circle-stroke-color': ['match', ['get', 'modo'], 'metro', '#ffffff', 'mts', '#9fd3ff', 'barco', '#5fc6ff', 'eletrico', '#ffb000', '#d7dee9'],
       'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11.5, 1.5, 16, 3] } });
-  map.addLayer({ id: 'trilhos-nomes', type: 'symbol', source: 'trilhos', filter: ['all', ['==', ['get', 'tipo'], 'estacao'], ['!=', ['get', 'modo'], 'eletrico']], minzoom: 13,
+  map.addLayer({ id: 'trilhos-nomes', type: 'symbol', source: 'trilhos', filter: ['all', ['==', ['get', 'tipo'], 'estacao'], ['!=', ['get', 'modo'], 'eletrico'], ['!=', ['get', 'modo'], 'barco']], minzoom: 13,
     layout: { 'text-field': ['get', 'nome'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-optional': true },
     paint: { 'text-color': '#dfe7f2', 'text-halo-color': '#0b1220', 'text-halo-width': 1.6 } });
 
@@ -131,7 +136,20 @@ map.on('load', async () => {
   map.addLayer({ id: 'veiculo-sel', type: 'circle', source: 'veiculos', filter: ['==', ['get', 'id'], ''],
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 9, 17, 22], 'circle-color': 'transparent', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5 } });
 
-  for (const camada of ['veiculos', 'trilhos-estacoes', 'paradas', 'rota-pontos', ...(DEMO ? ['lojas'] : [])]) {
+  map.addSource('barcos-terminais', { type: 'geojson', data: vazio() });
+  map.addLayer({ id: 'barcos-terminais', type: 'circle', source: 'barcos-terminais', minzoom: 9.5,
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9.5, 4, 16, 9], 'circle-color': '#0b1220', 'circle-stroke-color': '#5fc6ff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9.5, 2, 16, 3.5] } });
+  map.addLayer({ id: 'barcos-terminais-nomes', type: 'symbol', source: 'barcos-terminais', minzoom: 11,
+    layout: { 'text-field': ['get', 'nome'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-optional': true },
+    paint: { 'text-color': '#bfe6ff', 'text-halo-color': '#0b1220', 'text-halo-width': 1.6 } });
+  map.addSource('barcos', { type: 'geojson', data: vazio() });
+  map.addLayer({ id: 'barcos', type: 'circle', source: 'barcos',
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 6, 13, 11, 17, 16], 'circle-color': ['get', 'cor'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5 } });
+  map.addLayer({ id: 'barcos-sigla', type: 'symbol', source: 'barcos', minzoom: 11,
+    layout: { 'text-field': ['get', 'sigla'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 10, 17, 14], 'text-allow-overlap': true },
+    paint: { 'text-color': ['get', 'txt'] } });
+
+  for (const camada of ['veiculos', 'trilhos-estacoes', 'paradas', 'rota-pontos', 'barcos', 'barcos-terminais', ...(DEMO ? ['lojas'] : [])]) {
     map.on('mouseenter', camada, () => (map.getCanvas().style.cursor = 'pointer'));
     map.on('mouseleave', camada, () => (map.getCanvas().style.cursor = ''));
   }
@@ -145,6 +163,7 @@ map.on('load', async () => {
     if (fonte.inicio) $('#versaoGtfs').textContent = `válido de ${fonte.inicio.slice(6)}/${fonte.inicio.slice(4, 6)}/${fonte.inicio.slice(0, 4)} a ${fonte.fim.slice(6)}/${fonte.fim.slice(4, 6)}/${fonte.fim.slice(0, 4)}`;
   } catch { /* segue sem os nomes das linhas */ }
   if (map.getZoom() >= 14.5) carregarParadas();
+  carregarBarcos();
   await atualizar();
   setInterval(atualizar, ATUALIZAR_MS);
   setInterval(tique, 1000);
@@ -230,6 +249,7 @@ function atualizarContagem() {
     const k = [...E.veiculos.values()].filter((v) => v.linha === E.linhaSel).length;
     txt = `Linha ${infoLinha(E.linhaSel).num}: ${k} ${k === 1 ? 'autocarro' : 'autocarros'} agora`;
   }
+  if (!E.linhaSel && E.modos.barcos && B.ativos) txt += ` · ${B.ativos} ${B.ativos === 1 ? 'barco' : 'barcos'}`;
   $('#contagem').textContent = txt;
 }
 
@@ -240,11 +260,13 @@ function tique() {
 
 // ---------- cliques ----------
 function clicarMapa(ev) {
-  const camadas = ['lojas', 'veiculos', 'veiculos-seta', 'trilhos-estacoes', 'rota-pontos', 'paradas'].filter((c) => map.getLayer(c));
+  const camadas = ['lojas', 'barcos', 'barcos-sigla', 'veiculos', 'veiculos-seta', 'barcos-terminais', 'trilhos-estacoes', 'rota-pontos', 'paradas'].filter((c) => map.getLayer(c));
   const pad = 10, b = [[ev.point.x - pad, ev.point.y - pad], [ev.point.x + pad, ev.point.y + pad]];
   const f = map.queryRenderedFeatures(b, { layers: camadas })[0];
   if (!f) { if (!E.linhaSel) fecharPainel(); return; }
   if (f.layer.id === 'lojas') return abrirLoja(f.properties.id, 'mapa');
+  if (f.layer.id.startsWith('barcos-terminais')) return abrirTerminal(f.properties.id);
+  if (f.layer.id.startsWith('barcos')) return abrirBarco(+f.properties.id);
   if (f.layer.id.startsWith('veiculos')) return abrirVeiculo(f.properties.id);
   if (f.layer.id === 'trilhos-estacoes') return abrirEstacao(f.properties);
   if (f.layer.id === 'rota-pontos' || f.layer.id === 'paradas') return abrirParada(f.properties);
@@ -252,7 +274,7 @@ function clicarMapa(ev) {
 
 // ---------- painel ----------
 function abrirPainel(html) {
-  E.paradaAberta = null;
+  E.paradaAberta = null; E.terminalAberto = null;
   $('#conteudoPainel').innerHTML = html; $('#painel').hidden = false; document.body.classList.add('com-painel');
 }
 function fecharPainel() {
@@ -461,19 +483,21 @@ inp.addEventListener('input', () => {
     if (p >= 0) res.push([p, lid, l]);
   }
   res.sort((a, b) => a[0] - b[0] || ordemNum(a[2][0], b[2][0]));
-  opcoes = res.slice(0, 8).map((r) => r[1]); ativa = -1;
-  sug.innerHTML = opcoes.length ? opcoes.map((lid, k) => { const i = infoLinha(lid); const n = ao.get(lid) || 0; return `<li role="option" id="op${k}" data-linha="${esc(lid)}" aria-selected="false">${chip(i)}<div><div class="sug-nome">${esc(i.nome)}</div><div class="sug-tipo">${n ? n + (n === 1 ? ' autocarro' : ' autocarros') + ' no mapa agora' : 'nenhum no mapa agora'}</div></div></li>`; }).join('')
+  const barcos = buscarBarcos(q);
+  opcoes = [...barcos.map((rid) => 'barco:' + rid), ...res.slice(0, 8 - barcos.length).map((r) => r[1])]; ativa = -1;
+  sug.innerHTML = opcoes.length ? opcoes.map((lid, k) => { if (lid.startsWith('barco:')) return opcaoBarco(lid.slice(6), k); const i = infoLinha(lid); const n = ao.get(lid) || 0; return `<li role="option" id="op${k}" data-linha="${esc(lid)}" aria-selected="false">${chip(i)}<div><div class="sug-nome">${esc(i.nome)}</div><div class="sug-tipo">${n ? n + (n === 1 ? ' autocarro' : ' autocarros') + ' no mapa agora' : 'nenhum no mapa agora'}</div></div></li>`; }).join('')
     : '<li class="vazio">Nenhuma linha encontrada.</li>';
   sug.hidden = false; inp.setAttribute('aria-expanded', 'true');
 });
 inp.addEventListener('keydown', (e) => {
   if (sug.hidden || !opcoes.length) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); ativa = (ativa + (e.key === 'ArrowDown' ? 1 : -1) + opcoes.length) % opcoes.length; marcarOpcao(); }
-  else if (e.key === 'Enter') { e.preventDefault(); selecionarLinha(opcoes[Math.max(0, ativa)]); inp.blur(); }
+  else if (e.key === 'Enter') { e.preventDefault(); escolher(opcoes[Math.max(0, ativa)]); inp.blur(); }
   else if (e.key === 'Escape') fecharSugestoes();
 });
 function marcarOpcao() { sug.querySelectorAll('[role=option]').forEach((li, k) => li.setAttribute('aria-selected', k === ativa)); inp.setAttribute('aria-activedescendant', 'op' + ativa); }
-sug.addEventListener('click', (e) => { const li = e.target.closest('[data-linha]'); if (li) { selecionarLinha(li.dataset.linha); inp.blur(); } });
+sug.addEventListener('click', (e) => { const li = e.target.closest('[data-linha]'); if (li) { escolher(li.dataset.linha); inp.blur(); } });
+function escolher(op) { if (op.startsWith('barco:')) { fecharSugestoes(); abrirLinhaBarco(op.slice(6)); } else selecionarLinha(op); }
 function fecharSugestoes() { sug.hidden = true; inp.setAttribute('aria-expanded', 'false'); }
 $('#limparBusca').addEventListener('click', () => { limparLinha(); fecharPainel(); fecharSugestoes(); inp.focus(); });
 document.addEventListener('click', (e) => { if (!e.target.closest('.topo')) fecharSugestoes(); });
@@ -483,6 +507,7 @@ document.querySelectorAll('.filtro').forEach((b) => b.addEventListener('click', 
   const m = b.dataset.modo; E.modos[m] = !E.modos[m];
   b.classList.toggle('on', E.modos[m]); b.setAttribute('aria-pressed', E.modos[m]);
   if (m === 'trilhos') for (const c of CAMADAS_TRILHOS) map.setLayoutProperty(c, 'visibility', E.modos.trilhos ? 'visible' : 'none');
+  if (m === 'barcos') { for (const c of CAMADAS_BARCOS) map.setLayoutProperty(c, 'visibility', E.modos.barcos ? 'visible' : 'none'); atualizarContagem(); }
   desenhar();
 }));
 
@@ -635,4 +660,205 @@ function listarLojas() {
     <ul class="lista">${LOJAS.map((l) => `<li><button data-loja="${esc(l.id)}"><span class="anuncio-icone">${l.icone}</span><span>${esc(l.nome)}<br><small class="nota">${esc(l.tipo)} · pacote ${esc(l.pacote)}</small></span></button></li>`).join('')}</ul>
     <p class="nota">Ideia para testar: procure a linha <b>1740</b>. O Café Exemplo aparece no fim da linha (Marquês de Pombal) e a Padaria Exemplo na outra ponta (Algueirão-Mem Martins).</p>`);
   $('#conteudoPainel').querySelectorAll('[data-loja]').forEach((b) => b.addEventListener('click', () => abrirLoja(b.dataset.loja, 'lista')));
+}
+
+// ---------- barcos (Transtejo Soflusa) ----------
+// Horários oficiais em GTFS (data/barcos.json). A Transtejo ainda não publica a posição dos barcos em tempo real:
+// a posição no mapa é ESTIMADA a partir do horário, e o painel diz isso.
+const B = { dados: null, ativos: 0, posicoes: new Map() };
+const DIA_S = 86400;
+
+async function carregarBarcos() {
+  try { B.dados = await fetch('data/barcos.json').then((r) => r.json()); } catch { return; }
+  const { linhas, shapes, terminais, viagens, extra } = B.dados;
+  // Um desenho por linha e percurso; o barco usa a distância acumulada do percurso.
+  const rotas = [], vistos = new Set();
+  for (const [rid, , , sh] of viagens) {
+    if (vistos.has(sh) || !shapes[sh]) continue; vistos.add(sh);
+    rotas.push({ type: 'Feature', properties: { cor: linhas[rid].cor }, geometry: { type: 'LineString', coordinates: shapes[sh].map(([x, y]) => [x, y]) } });
+  }
+  for (const f of extra) if (f.properties.tipo !== 'estacao') rotas.push({ ...f, properties: { cor: '#5fc6ff' } });
+  map.getSource('barcos-rotas')?.setData({ type: 'FeatureCollection', features: rotas });
+  const term = Object.entries(terminais).map(([id, [nome, x, y]]) => ({ type: 'Feature', properties: { id, nome }, geometry: { type: 'Point', coordinates: [x, y] } }));
+  for (const f of extra) if (f.properties.tipo === 'estacao') term.push({ type: 'Feature', properties: { id: 'osm:' + f.properties.nome, nome: f.properties.nome.replace(/ \(.*\)$/, '') }, geometry: f.geometry });
+  map.getSource('barcos-terminais')?.setData({ type: 'FeatureCollection', features: term });
+  moverBarcos();
+  setInterval(moverBarcos, 2000);
+}
+
+// Data, dia da semana (0 = segunda) e segundos desde a meia-noite, no fuso de Lisboa.
+function lisboa(desloc = 0) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date()).map((x) => [x.type, x.value]));
+  const d = new Date(Date.UTC(+p.year, +p.month - 1, +p.day + desloc));
+  const data = d.toISOString().slice(0, 10).replace(/-/g, '');
+  return { data, dia: (d.getUTCDay() + 6) % 7, seg: +p.hour * 3600 + +p.minute * 60 + +p.second };
+}
+function servicoAtivo(sid, data, dia) {
+  const s = B.dados.servicos[sid]; if (!s) return false;
+  if (s.menos.includes(data)) return false;
+  if (s.mais.includes(data)) return true;
+  return s.dias[dia] === '1' && data >= s.ini && data <= s.fim;
+}
+// Viagens de ontem (que passam da meia-noite), hoje e amanhã, com o tempo contado a partir da meia-noite de hoje.
+function viagensDoDia() {
+  const hoje = lisboa(0), res = [];
+  for (const off of [-1, 0, 1]) {
+    const { data, dia } = lisboa(off);
+    B.dados.viagens.forEach((v, k) => { if (servicoAtivo(v[1], data, dia)) res.push({ k, v, base: off * DIA_S }); });
+  }
+  return { agora: hoje.seg, lista: res };
+}
+function pontoNoPercurso(sh, dist, frac) {
+  const pts = B.dados.shapes[sh]; if (!pts?.length) return null;
+  const total = pts[pts.length - 1][2];
+  if (!total) { const i = Math.min(pts.length - 1, Math.floor(frac * (pts.length - 1))); return [pts[i][0], pts[i][1]]; }
+  for (let i = 1; i < pts.length; i++) {
+    if (pts[i][2] >= dist) { const a = pts[i - 1], b = pts[i], k = b[2] > a[2] ? (dist - a[2]) / (b[2] - a[2]) : 0; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; }
+  }
+  return [pts[pts.length - 1][0], pts[pts.length - 1][1]];
+}
+function moverBarcos() {
+  if (!B.dados) return;
+  const { agora, lista } = viagensDoDia(), feats = [];
+  B.posicoes.clear();
+  for (const { k, v, base } of lista) {
+    const [rid, , , sh, pa] = v;
+    const t = agora - base, ini = pa[0][2], fim = pa[pa.length - 1][1];
+    if (t < ini || t > fim) continue;
+    let dist = pa[0][3];
+    for (let i = 0; i < pa.length; i++) {
+      const [, cheg, part, d] = pa[i];
+      if (t >= cheg && t <= part) { dist = d; break; }
+      const prox = pa[i + 1];
+      if (prox && t > part && t < prox[1]) { dist = d + (prox[3] - d) * (t - part) / (prox[1] - part); break; }
+    }
+    const pos = pontoNoPercurso(sh, dist, (t - ini) / Math.max(1, fim - ini)); if (!pos) continue;
+    const l = B.dados.linhas[rid];
+    B.posicoes.set(k, { pos, base });
+    feats.push({ type: 'Feature', properties: { id: k, cor: l.cor, txt: l.txt, sigla: l.sigla }, geometry: { type: 'Point', coordinates: pos } });
+  }
+  map.getSource('barcos')?.setData({ type: 'FeatureCollection', features: feats });
+  if (B.ativos !== feats.length) { B.ativos = feats.length; atualizarContagem(); }
+}
+
+const horaDe = (s) => { s = ((Math.round(s) % DIA_S) + DIA_S) % DIA_S; return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`; };
+function textoPartida(seg, abs) {
+  const m = Math.round(seg / 60);
+  if (m < 1) return 'a sair';
+  if (m <= 59) return `${m} min`;
+  return horaDe(abs);
+}
+const chipBarco = (l) => `<span class="chip" style="background:${l.cor};color:${l.txt}">${esc(l.sigla)}</span>`;
+const precoTxt = (p) => (p == null ? '' : p.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' }));
+
+// Próximas partidas de um terminal, agrupadas por ligação e destino.
+function partidas(tid, soLinha) {
+  const { agora, lista } = viagensDoDia(), grupos = new Map();
+  for (const { v, base } of lista) {
+    const [rid, , destino, , pa] = v; if (soLinha && rid !== soLinha) continue;
+    const i = pa.findIndex((p) => p[0] === tid); if (i < 0 || i === pa.length - 1 || !pa[i][4]) continue;
+    const abs = pa[i][2] + base, falta = abs - agora;
+    if (falta < -30 || falta > DIA_S) continue;
+    const chave = rid + '|' + destino;
+    (grupos.get(chave) || grupos.set(chave, { rid, destino, horas: [] }).get(chave)).horas.push({ abs, falta, duracao: pa[pa.length - 1][1] - pa[i][2] });
+  }
+  const res = [...grupos.values()];
+  res.forEach((g) => g.horas.sort((a, b) => a.abs - b.abs));
+  return res.sort((a, b) => a.horas[0].abs - b.horas[0].abs);
+}
+function htmlPartidas(lista) {
+  if (!lista.length) return '<li class="nota">Sem partidas nas próximas 24 horas.</li>';
+  return lista.map((g) => {
+    const l = B.dados.linhas[g.rid], [a, b] = g.horas;
+    return `<li><button data-barco-linha="${esc(g.rid)}">${chipBarco(l)}<span class="eta-nome">→ ${esc(g.destino)}<br><small class="nota">${Math.round(a.duracao / 60)} min de viagem${l.preco != null ? ' · ' + precoTxt(l.preco) : ''}</small></span><span class="eta"><b class="horario">${textoPartida(a.falta, a.abs)}</b>${b ? `<small class="horario">depois ${horaDe(b.abs)}</small>` : ''}</span></button></li>`;
+  }).join('');
+}
+function ligarBotoesBarco() {
+  $('#conteudoPainel').querySelectorAll('[data-barco-linha]').forEach((x) => x.addEventListener('click', () => abrirLinhaBarco(x.dataset.barcoLinha)));
+  $('#conteudoPainel').querySelectorAll('[data-terminal]').forEach((x) => x.addEventListener('click', () => abrirTerminal(x.dataset.terminal, true)));
+}
+const NOTA_BARCOS = '<p class="nota">Horário oficial da Transtejo Soflusa. A Transtejo ainda não publica a posição dos barcos em tempo real: no mapa, o barco aparece onde deveria estar segundo o horário.</p>';
+
+function abrirTerminal(tid, voar) {
+  if (!B.dados) return;
+  if (String(tid).startsWith('osm:')) {
+    return abrirPainel(`<div class="etiqueta">Terminal fluvial</div><h2>${esc(String(tid).slice(4))}</h2><p class="sub">Ligação Setúbal – Tróia</p>
+      <p class="nota">Esta ligação é feita pela Atlantic Ferries, que ainda não publica horários em dados abertos. Consulte os horários junto do operador.</p>`);
+  }
+  const t = B.dados.terminais[tid]; if (!t) return;
+  if (voar) map.easeTo({ center: [t[1], t[2]], zoom: Math.max(map.getZoom(), 13.5), duration: 800 });
+  const desenhar = () => {
+    abrirPainel(`
+      <div class="etiqueta">Terminal fluvial · Transtejo Soflusa</div>
+      <h2>${esc(t[0])}</h2>
+      <p class="sub">Próximas partidas</p>
+      <ul class="lista chegadas">${htmlPartidas(partidas(tid))}</ul>
+      ${NOTA_BARCOS}`);
+    ligarBotoesBarco();
+    E.terminalAberto = tid;
+  };
+  desenhar();
+  clearInterval(B.tTerminal);
+  B.tTerminal = setInterval(() => { if (E.terminalAberto === tid && !$('#painel').hidden) { const sc = $('#painel').scrollTop; desenhar(); $('#painel').scrollTop = sc; } else clearInterval(B.tTerminal); }, 30000);
+}
+
+function abrirBarco(k) {
+  const v = B.dados?.viagens[k]; if (!v) return;
+  const [rid, , destino, , pa] = v, l = B.dados.linhas[rid], info = B.posicoes.get(k), base = info?.base || 0;
+  const nomeT = (id) => B.dados.terminais[id]?.[0] || id;
+  const agora = lisboa(0).seg - base;
+  const proxima = pa.find((p) => p[1] >= agora) || pa[pa.length - 1];
+  abrirPainel(`
+    <div class="etiqueta">Barco · Transtejo Soflusa</div>
+    <div class="cabeca">${chipBarco(l)}<h2>${esc(l.nome)}</h2></div>
+    <p class="sub">Destino: <b>${esc(destino)}</b></p>
+    <div class="dados">
+      <div class="dado"><b>${horaDe(pa[0][2])}</b><span>saída de ${esc(nomeT(pa[0][0]))}</span></div>
+      <div class="dado"><b>${horaDe(pa[pa.length - 1][1])}</b><span>chegada a ${esc(nomeT(pa[pa.length - 1][0]))}</span></div>
+    </div>
+    ${pa.length > 2 ? `<p class="sub">Escalas: ${pa.map((p) => `${esc(nomeT(p[0]))} ${horaDe(p[1])}`).join(' · ')}</p>` : ''}
+    <p class="sub">Próximo terminal: <b>${esc(nomeT(proxima[0]))}</b></p>
+    <div class="acoes" style="margin-top:12px"><button class="botao sec" data-terminal="${esc(proxima[0])}">Partidas de ${esc(nomeT(proxima[0]))}</button></div>
+    <p class="nota"><b>Posição estimada pelo horário</b>, não pelo GPS. A Transtejo ainda não publica a posição dos barcos em tempo real.</p>`);
+  ligarBotoesBarco();
+  if (info) map.easeTo({ center: info.pos, zoom: Math.max(map.getZoom(), 12.5), duration: 700 });
+}
+
+function abrirLinhaBarco(rid) {
+  if (!B.dados) return;
+  const l = B.dados.linhas[rid]; if (!l) return;
+  $('#busca').value = `${l.sigla} · ${l.nome}`; $('#limparBusca').hidden = false;
+  const caixa = new maplibregl.LngLatBounds(), terms = [];
+  for (const [r, , , sh, pa] of B.dados.viagens) if (r === rid) {
+    (B.dados.shapes[sh] || []).forEach(([x, y]) => caixa.extend([x, y]));
+    for (const p of pa) if (!terms.includes(p[0])) terms.push(p[0]);
+  }
+  const tel = window.innerWidth < 700;
+  if (!caixa.isEmpty()) map.fitBounds(caixa, { padding: { top: tel ? 220 : 80, bottom: tel ? 300 : 60, left: tel ? 30 : 440, right: tel ? 30 : 400 }, maxZoom: 13.5, duration: 900 });
+  const nAgora = [...B.posicoes.keys()].filter((k) => B.dados.viagens[k][0] === rid).length;
+  abrirPainel(`
+    <div class="etiqueta">Ligação fluvial · Transtejo Soflusa</div>
+    <div class="cabeca">${chipBarco(l)}<h2>${esc(l.nome)}</h2></div>
+    <div class="dados">
+      <div class="dado"><b>${nAgora}</b><span>${nAgora === 1 ? 'barco a navegar agora' : 'barcos a navegar agora'}</span></div>
+      <div class="dado"><b>${precoTxt(l.preco) || '–'}</b><span>bilhete simples</span></div>
+    </div>
+    ${terms.map((tid) => { const lista = partidas(tid, rid); return lista.length ? `<p class="sub" style="margin-top:10px">Partidas de <b>${esc(B.dados.terminais[tid]?.[0] || tid)}</b></p><ul class="lista chegadas">${htmlPartidas(lista)}</ul>` : ''; }).join('')}
+    ${NOTA_BARCOS}`);
+  $('#conteudoPainel').querySelectorAll('[data-barco-linha]').forEach((x) => (x.disabled = true));
+}
+
+function buscarBarcos(q) {
+  if (!B.dados) return [];
+  const res = [];
+  for (const [rid, l] of Object.entries(B.dados.linhas)) {
+    if (normalizar(l.sigla) === q || normalizar(l.nome).includes(q) || 'barco'.startsWith(q) || 'barcos'.startsWith(q) || 'ferry'.startsWith(q) || 'cacilheiro'.startsWith(q)) res.push(rid);
+  }
+  return q.length < 2 && !Object.values(B.dados.linhas).some((l) => normalizar(l.sigla) === q) ? [] : res.slice(0, 5);
+}
+function opcaoBarco(rid, k) {
+  const l = B.dados.linhas[rid];
+  const n = [...B.posicoes.keys()].filter((x) => B.dados.viagens[x][0] === rid).length;
+  return `<li role="option" id="op${k}" data-linha="barco:${esc(rid)}" aria-selected="false">${chipBarco(l)}<div><div class="sug-nome">⛴ ${esc(l.nome)}</div><div class="sug-tipo">Barco · ${n ? n + (n === 1 ? ' a navegar agora' : ' a navegar agora') : 'nenhum a navegar agora'}</div></div></li>`;
 }
