@@ -71,7 +71,7 @@ npx wrangler pages deploy . --project-name mova-se
 
 Desenvolvido por Renato Bernardo · [github.com/renatotester](https://github.com/renatotester)
 
-© 2026 Renato Bernardo. Todos os direitos reservados. Os dados pertencem às suas fontes, citadas acima.
+© 2026 Renato Bernardo. Código aberto sob a licença [GNU AGPL-3.0](LICENSE): pode usar, estudar e modificar, desde que publique o seu código com a mesma licença, mesmo quando o oferece como site. Os dados pertencem às suas fontes, citadas acima.
 
 ## Demonstração de anúncios locais
 
