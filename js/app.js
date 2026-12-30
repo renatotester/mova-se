@@ -22,6 +22,8 @@ const E = {
   paradaPorId: new Map(),
 };
 window.__movase = E;
+// Demonstração de anúncios locais: só com ?demo no endereço. As lojas são fictícias.
+const DEMO = new URLSearchParams(location.search).has('demo');
 if (new URLSearchParams(location.search).has('teste')) setTimeout(() => (window.__mapaRef = map));
 
 // ---------- utilidades ----------
@@ -102,6 +104,14 @@ map.on('load', async () => {
     paint: { 'text-color': '#dfe7f2', 'text-halo-color': '#0b1220', 'text-halo-width': 1.6 } });
 
   // Autocarros
+  if (DEMO) {
+    map.addSource('lojas', { type: 'geojson', data: vazio() });
+    map.addLayer({ id: 'lojas', type: 'circle', source: 'lojas', minzoom: 11,
+      paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 6, 16, 13], 'circle-color': '#b18cff', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 } });
+    map.addLayer({ id: 'lojas-nomes', type: 'symbol', source: 'lojas', minzoom: 14,
+      layout: { 'text-field': ['concat', ['get', 'nome'], '\nPatrocinado · exemplo'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, 1.4], 'text-anchor': 'top' },
+      paint: { 'text-color': '#e4d8ff', 'text-halo-color': '#0b1220', 'text-halo-width': 1.6 } });
+  }
   map.addSource('veiculos', { type: 'geojson', data: vazio() });
   map.addLayer({ id: 'veiculos-seta', type: 'symbol', source: 'veiculos', minzoom: 12.5, filter: ['==', ['get', 'mov'], 1],
     layout: { 'icon-image': 'seta', 'icon-rotate': ['get', 'rumo'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.75, 17, 1.25] },
@@ -121,7 +131,7 @@ map.on('load', async () => {
   map.addLayer({ id: 'veiculo-sel', type: 'circle', source: 'veiculos', filter: ['==', ['get', 'id'], ''],
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 9, 17, 22], 'circle-color': 'transparent', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5 } });
 
-  for (const camada of ['veiculos', 'trilhos-estacoes', 'paradas', 'rota-pontos']) {
+  for (const camada of ['veiculos', 'trilhos-estacoes', 'paradas', 'rota-pontos', ...(DEMO ? ['lojas'] : [])]) {
     map.on('mouseenter', camada, () => (map.getCanvas().style.cursor = 'pointer'));
     map.on('mouseleave', camada, () => (map.getCanvas().style.cursor = ''));
   }
@@ -139,6 +149,7 @@ map.on('load', async () => {
   setInterval(atualizar, ATUALIZAR_MS);
   setInterval(tique, 1000);
   abrirDoEndereco();
+  if (DEMO) iniciarDemo();
   // No telemóvel, os créditos do mapa ficam recolhidos no botão (i).
   if (window.innerWidth < 700) document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
 });
@@ -229,10 +240,11 @@ function tique() {
 
 // ---------- cliques ----------
 function clicarMapa(ev) {
-  const camadas = ['veiculos', 'veiculos-seta', 'trilhos-estacoes', 'rota-pontos', 'paradas'].filter((c) => map.getLayer(c));
+  const camadas = ['lojas', 'veiculos', 'veiculos-seta', 'trilhos-estacoes', 'rota-pontos', 'paradas'].filter((c) => map.getLayer(c));
   const pad = 10, b = [[ev.point.x - pad, ev.point.y - pad], [ev.point.x + pad, ev.point.y + pad]];
   const f = map.queryRenderedFeatures(b, { layers: camadas })[0];
   if (!f) { if (!E.linhaSel) fecharPainel(); return; }
+  if (f.layer.id === 'lojas') return abrirLoja(f.properties.id, 'mapa');
   if (f.layer.id.startsWith('veiculos')) return abrirVeiculo(f.properties.id);
   if (f.layer.id === 'trilhos-estacoes') return abrirEstacao(f.properties);
   if (f.layer.id === 'rota-pontos' || f.layer.id === 'paradas') return abrirParada(f.properties);
@@ -265,6 +277,7 @@ async function abrirVeiculo(id) {
       <div class="dado"><b id="pIdade">–</b><span>último sinal do GPS</span></div>
     </div>
     <p class="sub" id="pProxima"></p>
+    <div id="lojaDestino"></div>
     <div class="acoes" style="margin-top:12px">
       <button class="botao" id="bSeguir">Seguir no mapa</button>
       ${E.linhaSel === v.linha ? '' : '<button class="botao sec" id="bLinha">Ver a linha toda</button>'}
@@ -277,6 +290,7 @@ async function abrirVeiculo(id) {
   const d = await detalhesLinha(v.linha);
   const padrao = d?.padroes?.[v.padrao];
   if (padrao?.[0] && E.selecionado === id) $('#pSentido').textContent = 'Destino: ' + padrao[0];
+  if (DEMO && E.selecionado === id) { await carregarParadas(); const ult = d?.paradas?.[v.padrao]?.at(-1); if (ult !== undefined && E.paradas?.[ult]) mostrarLojas('#lojaDestino', [ult], 'destino'); }
   await carregarParadas();
   if (E.selecionado === id) atualizarPainelVeiculo();
 }
@@ -320,14 +334,17 @@ async function abrirParada(p) {
     <h2>${esc(nome)}</h2>
     <p class="sub">${lids.length} ${lids.length === 1 ? 'linha passa' : 'linhas passam'} aqui</p>
     <ul class="lista chegadas" id="chegadas"><li class="nota">A procurar as próximas passagens…</li></ul>
+    <div id="lojaParagem"></div>
     <p class="nota"><span class="vivo"></span>previsão ao vivo, pelo GPS do autocarro. Sem o ponto verde: hora prevista no horário.</p>`);
   E.paradaAberta = idx;
+  if (DEMO) mostrarLojas('#lojaParagem', [idx], 'paragem');
   await preencherChegadas(idx);
 }
 
 // Próximas passagens numa paragem, pela API da Carris Metropolitana.
 async function passagens(sid) {
   const r = await fetch(`${API}/arrivals/by_stop/${encodeURIComponent(sid)}`, { cache: 'no-store' });
+  if (r.status === 404) return new Map();                   // paragem sem passagens registadas
   if (!r.ok) throw new Error(r.status);
   const agora = Date.now() / 1000, porLinha = new Map();
   for (const a of await r.json()) {
@@ -409,7 +426,9 @@ async function selecionarLinha(lid, { manterVeiculo, semZoom } = {}) {
     </div>
     ${destinos.length ? `<p class="sub">Destinos: ${destinos.slice(0, 4).map(esc).join(' · ')}</p>` : ''}
     ${naLinha.length ? '' : '<p class="nota">Nenhum autocarro desta linha está a enviar sinal agora. Pode ser fora do horário de serviço.</p>'}
+    <div id="lojasLinha"></div>
     <div class="acoes" style="margin-top:12px"><button class="botao sec" id="bLimpar">Ver todas as linhas</button></div>`);
+  if (DEMO && d) { const ult = new Set(Object.values(d.paradas).map((l) => l.at(-1))); mostrarLojas('#lojasLinha', [...new Set(Object.values(d.paradas).flat())], 'linha', ult); }
   $('#bLimpar').addEventListener('click', () => { limparLinha(); fecharPainel(); });
 }
 function limparLinha() {
@@ -543,4 +562,77 @@ const ehIphone = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 if (ehIphone && !instalado && !localStorage.getItem('movase-dica-ios')) {
   setTimeout(() => { mostrarAviso('Dica: toque em Partilhar → "Adicionar ao ecrã principal" para usar o Mova-se como app.', 9000); localStorage.setItem('movase-dica-ios', '1'); }, 4000);
+}
+
+// ---------- demonstração: anúncios de lojas perto das paragens ----------
+// Só aparece com ?demo. As lojas são fictícias e estão sempre marcadas "Exemplo" e "Patrocinado".
+// A localização de quem usa nunca sai do telemóvel: as lojas são escolhidas pela paragem, não pela pessoa.
+const RAIO_LOJA = 300;            // metros entre a loja e a paragem
+let LOJAS = [];
+async function iniciarDemo() {
+  try { LOJAS = await fetch('data/lojas-exemplo.json').then((r) => r.json()); } catch { return; }
+  map.getSource('lojas')?.setData({ type: 'FeatureCollection', features: LOJAS.map((l) => ({ type: 'Feature', properties: { id: l.id, nome: l.nome }, geometry: { type: 'Point', coordinates: [l.lon, l.lat] } })) });
+  const faixa = document.createElement('div');
+  faixa.className = 'faixa-demo';
+  faixa.innerHTML = '<span><b>Demonstração</b> · anúncios com lojas de exemplo</span><button id="bVerLojas">Ver lojas</button><a href="/">Sair</a>';
+  $('.topo').appendChild(faixa);
+  $('#bVerLojas').addEventListener('click', listarLojas);
+}
+function contar(id, tipo) {
+  const k = 'movase-demo-' + tipo + '-' + id; const n = +(localStorage.getItem(k) || 0) + 1; localStorage.setItem(k, n); return n;
+}
+const contagem = (id, tipo) => +(localStorage.getItem('movase-demo-' + tipo + '-' + id) || 0);
+const minAPe = (m) => Math.max(1, Math.round(m / 80));   // ~80 m por minuto a pé
+
+// Lojas a menos de RAIO_LOJA de alguma das paragens indicadas (a mais próxima de cada loja).
+function lojasPerto(idxs) {
+  const res = [];
+  for (const l of LOJAS) {
+    let melhor = null;
+    for (const i of idxs) { const p = E.paradas?.[i]; if (!p) continue; const d = dist([l.lon, l.lat], p); if (d <= RAIO_LOJA && (!melhor || d < melhor.d)) melhor = { d, i }; }
+    if (melhor) res.push({ loja: l, ...melhor });
+  }
+  return res.sort((a, b) => a.d - b.d);
+}
+function mostrarLojas(sel, idxs, onde, finais) {
+  const caixa = $(sel); if (!caixa || !LOJAS.length) return;
+  const lista = lojasPerto(idxs); if (!lista.length) return;
+  const titulo = { paragem: 'Enquanto espera', destino: 'Ao chegar ao destino', linha: 'Lojas no percurso' }[onde];
+  caixa.innerHTML = `<div class="anuncios"><div class="anuncio-topo"><span>${titulo}</span><span class="selo">Patrocinado · exemplo</span></div>${(onde === 'linha' ? lista : lista.slice(0, 1)).map(({ loja: l, d, i }) => {
+    contar(l.id, 'vistas');
+    const ondeTxt = onde === 'linha' ? (finais?.has(i) ? 'no fim da linha, ' : 'perto da paragem ') + esc(E.paradas[i][2]) : `a ${Math.round(d)} m da paragem · ${minAPe(d)} min a pé`;
+    return `<button class="anuncio" data-loja="${esc(l.id)}"><span class="anuncio-icone">${l.icone}</span><span class="anuncio-texto"><b>${esc(l.nome)}</b><span>${esc(l.oferta)}</span><small>${ondeTxt}</small></span><span class="anuncio-cupao">${esc(l.cupao)}</span></button>`;
+  }).join('')}</div>`;
+  caixa.querySelectorAll('[data-loja]').forEach((b) => b.addEventListener('click', () => abrirLoja(b.dataset.loja, onde)));
+}
+async function abrirLoja(id, origem) {
+  const l = LOJAS.find((x) => x.id === id); if (!l) return;
+  contar(l.id, 'toques');
+  await carregarParadas();
+  let perto = null;
+  (E.paradas || []).forEach((p, i) => { const d = dist([l.lon, l.lat], p); if (!perto || d < perto.d) perto = { d, i }; });
+  const p = perto && E.paradas[perto.i];
+  map.easeTo({ center: [l.lon, l.lat], zoom: Math.max(map.getZoom(), 16.5), duration: 800 });
+  abrirPainel(`
+    <div class="etiqueta">${esc(l.tipo)} · <span class="selo">Patrocinado · exemplo</span></div>
+    <h2>${l.icone} ${esc(l.nome)}</h2>
+    <p class="sub">${esc(l.horario)}</p>
+    <div class="oferta"><span>${esc(l.oferta)}</span><span>Mostre o código <b>${esc(l.cupao)}</b> no balcão</span></div>
+    ${p ? `<p class="sub">A ${Math.round(perto.d)} m da paragem <b>${esc(p[2])}</b> (${minAPe(perto.d)} min a pé) · ${p[3].length} ${p[3].length === 1 ? 'linha' : 'linhas'}</p>` : ''}
+    <div class="acoes" style="margin-top:12px">${p ? '<button class="botao" id="bParagemLoja">Ver os autocarros desta paragem</button>' : ''}</div>
+    <div class="dados">
+      <div class="dado"><b>${contagem(l.id, 'vistas')}</b><span>vezes que o anúncio apareceu</span></div>
+      <div class="dado"><b>${contagem(l.id, 'toques')}</b><span>toques no anúncio</span></div>
+    </div>
+    <p class="nota">Pacote <b>${esc(l.pacote)}</b>. Loja fictícia, só para demonstração. Os números acima contam apenas neste telemóvel; num anúncio real, a loja recebe o total de todos os utilizadores, sem dados pessoais.</p>`);
+  $('#bParagemLoja')?.addEventListener('click', () => { map.easeTo({ center: [p[0], p[1]], zoom: 17 }); abrirParada({ lon: p[0], lat: p[1] }); });
+}
+function listarLojas() {
+  abrirPainel(`
+    <div class="etiqueta">Demonstração</div>
+    <h2>Lojas de exemplo</h2>
+    <p class="sub">Toque numa loja para ver o anúncio. Depois abra a paragem ao lado: o anúncio aparece por baixo das previsões, sem as tapar.</p>
+    <ul class="lista">${LOJAS.map((l) => `<li><button data-loja="${esc(l.id)}"><span class="anuncio-icone">${l.icone}</span><span>${esc(l.nome)}<br><small class="nota">${esc(l.tipo)} · pacote ${esc(l.pacote)}</small></span></button></li>`).join('')}</ul>
+    <p class="nota">Ideia para testar: procure a linha <b>1740</b>. O Café Exemplo aparece no fim da linha (Marquês de Pombal) e a Padaria Exemplo na outra ponta (Algueirão-Mem Martins).</p>`);
+  $('#conteudoPainel').querySelectorAll('[data-loja]').forEach((b) => b.addEventListener('click', () => abrirLoja(b.dataset.loja, 'lista')));
 }

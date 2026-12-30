@@ -1,0 +1,8 @@
+[
+  { "id": "cafe", "nome": "Café Exemplo", "tipo": "Café e pastelaria", "icone": "☕", "lon": -9.15055, "lat": 38.72640,
+    "oferta": "-10% no café com pastel de nata", "cupao": "MOVA10", "horario": "Todos os dias, 7h–20h", "pacote": "Premium" },
+  { "id": "farmacia", "nome": "Farmácia Exemplo", "tipo": "Farmácia", "icone": "✚", "lon": -9.15860, "lat": 38.75925,
+    "oferta": "Medição da tensão grátis", "cupao": "MOVA", "horario": "Seg a sáb, 8h30–21h", "pacote": "Destaque" },
+  { "id": "padaria", "nome": "Padaria Exemplo", "tipo": "Padaria", "icone": "🥖", "lon": -9.34020, "lat": 38.79810,
+    "oferta": "Pão quente para levar: 6 pães por 1 €", "cupao": "MOVA6", "horario": "Todos os dias, 6h30–19h", "pacote": "Destaque" }
+]

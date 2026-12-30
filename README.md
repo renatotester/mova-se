@@ -72,3 +72,16 @@ npx wrangler pages deploy . --project-name mova-se
 Desenvolvido por Renato Bernardo · [github.com/renatotester](https://github.com/renatotester)
 
 © 2026 Renato Bernardo. Todos os direitos reservados. Os dados pertencem às suas fontes, citadas acima.
+
+## Demonstração de anúncios locais
+
+Abra `https://mova-se.pages.dev/?demo` para ver como ficariam anúncios de lojas perto das paragens.
+As lojas são fictícias (`data/lojas-exemplo.json`) e aparecem sempre marcadas "Patrocinado · exemplo".
+Sem `?demo`, o site não mostra nenhum anúncio.
+
+- **No mapa**: um ponto roxo para cada loja.
+- **Na paragem**: cartão "Enquanto espera", por baixo das previsões, para lojas a menos de 300 m.
+- **Na linha**: "Lojas no percurso", incluindo as que ficam no fim da linha.
+- **No autocarro**: "Ao chegar ao destino", para a loja perto da última paragem.
+
+A loja é escolhida pela paragem, não pela localização da pessoa, e os contadores de vistas e toques ficam só no telemóvel.
